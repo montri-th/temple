@@ -30,7 +30,7 @@
  */
 import {LANG, registerDataNames, keepPlaceNames, keepStatedNames} from './lang.js';
 import {buildModel, filterRows, hasPoint, isUnverified, districtNoun, withNoun, tally, DATASET, STATUS_FILTER, POINT_FILTER, PLACE_FILTER} from './model.js';
-import {NO_SELECTION, normalizeSelection, levelOf, parentSelection, areaRows, childrenOf, summarizeChildren, rankChildren, buildAha, levelNouns, areaKey, unplacedRows, CHILD_LEVEL} from './hierarchy.js';
+import {NO_SELECTION, normalizeSelection, levelOf, parentSelection, areaRows, childrenOf, summarizeChildren, rankChildren, buildAha, levelNouns, areaKey, unplacedRows, CHILD_LEVEL, labelledAreas} from './hierarchy.js';
 import {buildScale, classify, METRICS} from './scales.js';
 import {rampHTML} from './ramp-legend.js';
 import {renderInsightChart} from './charts.js';
@@ -698,9 +698,11 @@ function areaLayerModel() {
   return {province: provinces, district: districts};
 }
 
+/** The labels of the map: only the areas that hold a listing under the filters, and the selected area (hierarchy.js
+ * labelledAreas). An area at zero keeps its colour on the map and gets no label. */
 function labelModel() {
   const c = state.compare;
-  return c.items.map(i => ({index: i.index, level: i.level, key: i.key, name: i.name, center: i.area.label, valueLabel: num(i.count),
+  return labelledAreas(c.items).map(i => ({index: i.index, level: i.level, key: i.key, name: i.name, center: i.area.label, valueLabel: num(i.count),
     aria: `${i.name} · ${num(i.count)} รายการ · กดเพื่อดูพื้นที่นี้`, state: i.state, quiet: i.quiet, selected: i.selected, rank: i.rank}));
 }
 

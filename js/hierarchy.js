@@ -121,6 +121,17 @@ export function rankChildren(summary) {
   return [...summary].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'th') || String(a.key).localeCompare(String(b.key)));
 }
 
+/**
+ * The areas that get a label on the map, out of the compared areas (`count` = the area total under the current
+ * filters, the search included): an area with a listing added into its total, and the selected area whatever its
+ * value. An area at zero gets no label — it keeps its zero colour on the map and its place in the comparison, the
+ * key and the charts. Order: the selected area first, then by value (ties by rank, then by name).
+ */
+export function labelledAreas(items) {
+  return items.filter(i => i.count > 0 || i.selected)
+    .sort((a, b) => Number(Boolean(b.selected)) - Number(Boolean(a.selected)) || b.count - a.count || (a.rank ?? 1e9) - (b.rank ?? 1e9) || String(a.name).localeCompare(String(b.name), 'th'));
+}
+
 /** How many top children the finding names: 3 with ≥ 9 children, 2 with ≥ 4, else 1. */
 export const ahaSize = n => (n >= 9 ? 3 : n >= 4 ? 2 : 1);
 

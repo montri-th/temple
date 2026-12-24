@@ -76,11 +76,19 @@ test('totals, places and points in the method are the build report’s', () => {
   assert.match(t, /ไม่ใช่จำนวนศาสนิกชน/);
 });
 
+test('the rule for map labels is written where a reader and a maintainer look', () => {
+  assert.match(docs['DATA_METHOD.md'], /ป้ายชื่อพื้นที่บนแผนที่ขึ้นเฉพาะพื้นที่ที่มีรายการอยู่ในยอดตามตัวกรองขณะนั้น[^\n]*พื้นที่ที่เป็นศูนย์ยังคงสีของค่าศูนย์บนแผนที่[^\n]*ไม่มีป้าย/);
+  assert.match(docs['AGENTS.md'], /Map labels \(0\.1\.1\): [^\n]*an area gets a label only when a listing is added into its total, or when it is the selected area/);
+});
+
 test('one version, one tag, one release day and one read day across the tree', () => {
   const html = readText('index.html');
   const tags = [...new Set([...html.matchAll(/\?v=([0-9]{8}-r[0-9]+)/g)].map(m => m[1]))];
   assert.equal(tags.length, 1);
-  assert.equal(pkg.version, '0.1.0');
+  assert.match(pkg.version, /^0\.1\.\d+$/);
+  assert.equal(brief.releases.at(-1).version, pkg.version, 'the newest release of the brief is the version of the package');
+  assert.equal(brief.releases.at(-1).date, brief.updatedOn);
+  assert.equal(brief.releases[0].version, '0.1.0');
   assert.equal(pkg.name, 'citymeter-temple');
   assert.equal(brief.productVersion, pkg.version);
   assert.equal(intent.productVersion, pkg.version);
@@ -96,7 +104,8 @@ test('one version, one tag, one release day and one read day across the tree', (
   assert.equal(brief.liveUrl, 'https://montri-th.github.io/temple/');
   assert.equal(brief.shell.version, readJSON('js/shell/manifest.json').version);
   assert.match(docs['handoff/VERIFICATION.md'], new RegExp(`release ${pkg.version.replace(/\./g, '\\.')} \\(${brief.updatedOn}\\)`));
-  assert.match(docs['AGENTS.md'], new RegExp(`Started ${brief.updatedOn} \\(release ${pkg.version.replace(/\./g, '\\.')}\\)`));
+  assert.match(docs['AGENTS.md'], /^Started 2026-12-25 \(release 0\.1\.0\)/m, 'the day the repository started does not move with a release');
+  for (const r of brief.releases.slice(1)) assert.ok(docs['AGENTS.md'].includes(`Release ${r.version} (${r.date}): ${r.note}.`), `AGENTS.md names release ${r.version}`);
 });
 
 test('the machine brief carries the same counts as the data, and its fixtures are the data’s', () => {
@@ -114,6 +123,8 @@ test('the machine brief carries the same counts as the data, and its fixtures ar
   assert.equal(f.total, c.nationalTotal);
   assert.equal(f.sharePercent, Math.round((f.count / f.total) * 100));
   for (const [rel, hash] of Object.entries(brief.data.files)) assert.equal(hash, report.files[rel].sha256, rel);
-  assert.equal(brief.publication.status, 'not_published', 'the brief does not call the release live');
-  assert.match(docs['handoff/VERIFICATION.md'], /## Live\n\nNot recorded/, 'the live section of the verification record is empty');
+  // What is live is recorded in one place, the verification record (its live section is written after a publish).
+  assert.equal(brief.publication.record, 'handoff/VERIFICATION.md');
+  assert.equal(brief.publication.status, undefined, 'the brief does not say what is live');
+  assert.match(docs['handoff/VERIFICATION.md'], /^## Live$/m, 'the verification record has its live section');
 });

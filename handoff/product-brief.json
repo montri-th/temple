@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.1.0",
+  "productVersion": "0.1.1",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -12,14 +12,26 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261225-r1",
+  "releaseTag": "20261225-r2",
   "delivery": {
-    "cacheTag": "?v=20261225-r1"
+    "cacheTag": "?v=20261225-r2"
   },
   "publication": {
-    "status": "not_published",
-    "note": "built and checked on one machine on 2026-12-25; the live section of handoff/VERIFICATION.md stays empty until the release is published"
+    "record": "handoff/VERIFICATION.md",
+    "note": "the live section of the verification record says what is published and when it was checked; this file does not"
   },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-25",
+      "note": "first release"
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-25",
+      "note": "no map label for an area at zero: a label only for an area that holds a listing under the current filters, or for the selected area"
+    }
+  ],
   "shell": {
     "name": "citymeter-shell",
     "version": "0.7.7"

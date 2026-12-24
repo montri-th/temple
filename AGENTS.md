@@ -2,6 +2,8 @@
 
 Started 2026-12-25 (release 0.1.0), at the owner's request for a demo web of every dataset that has a research master.
 
+Release 0.1.1 (2026-12-25): no map label for an area at zero: a label only for an area that holds a listing under the current filters, or for the selected area.
+
 This repository is the “many points” kind of the CityMETER demo family: the code of CityMETER · Grocery 0.5.2 (montri-th/grocery @ e83e5eb) carried to places of worship with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. What belongs to this dataset is `scripts/build-data.py`, `data/`, `js/model.js`, `js/hierarchy.js`, `js/profile-model.js`, `js/chart-model.js`, `js/panel.js`, `js/places-layer.js`, `js/pins.js`, `js/lang-en.js`, `temple.css` and the documents.
 
 ## The rule of this release
@@ -30,6 +32,7 @@ At the owner's request the page shows the data as completely as the research reg
 - Copy: short, natural Thai; a number, a name and a phrase each stand in their own element so the English page can translate them; limits live behind “วิธีจัดทำข้อมูล” (`DATA_METHOD.md`).
 - Every figure carries dataset · source · date · boundary: every view ends with exactly one provenance line (`js/panel.js`), which also names the source of the area context when it shows.
 - No text below 12 px. No decorative brackets or coloured left rails. Visible focus everywhere.
+- Map labels (0.1.1): under the current filters, the search included, an area gets a label only when a listing is added into its total, or when it is the selected area. An area at zero keeps its zero colour on the map and its place in the key and the charts; it gets no label (`js/hierarchy.js` `labelledAreas`, `tests/map-labels.test.js`).
 - Review actual Thai and English at desktop and 393 px in light and dark before claiming a change is done; local renders are not proof of a live release.
 - Anything that needs editing in the research register is done there by the research team, then re-exported and rebuilt with `scripts/build-data.py`; never patch `data/` by hand.
 - Public files, commits and pull requests never quote the owner (write “at the owner's request”), never carry a sheet or Drive id, a production API address, a credential or a person's data (`tests/publication-hygiene.test.js`).
