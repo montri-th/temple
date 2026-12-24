@@ -1,0 +1,164 @@
+{
+  "lds": "0.9.7",
+  "release": "v0.9.7-owner.1",
+  "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
+  "files": [
+    {
+      "path": "assets/lds/build-kit/fonts.css",
+      "sha256": "a2564ee20060ac90db6b6ef2b2e18d54671005e4b6736823d2ebb2c0ddb3fbd6",
+      "bytes": 1786
+    },
+    {
+      "path": "assets/lds/build-kit/assets/ibm-plex-sans-thai-looped-thai-700-normal.woff2",
+      "sha256": "fa03fc4dda6a69763997e79d50e0437795d06c02e1798bdacf3a2f5e685cea2c",
+      "bytes": 14176
+    },
+    {
+      "path": "assets/lds/build-kit/assets/ibm-plex-sans-thai-thai-400-normal.woff2",
+      "sha256": "2d66381c26d32bf2a95bfe559d1a5ed5475fcdac3fa128e45a33301010d42056",
+      "bytes": 11804
+    },
+    {
+      "path": "assets/lds/build-kit/assets/material-symbols-rounded-open-in-new-300.woff2",
+      "sha256": "778b29f8befe5ba7a8f0f8188d4c12e3c53d00810dac10337609b04d8506d46e",
+      "bytes": 1124
+    },
+    {
+      "path": "assets/lds/build-kit/assets/arvo-latin-700-normal.woff2",
+      "sha256": "3d908a2c04ec4c59d26d1454008b2d6744480654663a5f88e439f6483976bd37",
+      "bytes": 17348
+    },
+    {
+      "path": "assets/lds/build-kit/assets/jetbrains-mono-latin-400-normal.woff2",
+      "sha256": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
+      "bytes": 21168
+    },
+    {
+      "path": "assets/lds/build-kit/assets/bai-jamjuree-thai-600-normal.woff2",
+      "sha256": "547483c6fbedcc13f4c04489c4ec3f6be4c69877ae7cd4cfbf4a0d289889ba32",
+      "bytes": 9808
+    },
+    {
+      "path": "assets/lds/build-kit/assets/bai-jamjuree-latin-600-normal.woff2",
+      "sha256": "5ae338ac0db4222226ad96bf1b4b460030c3af1affabb475c67bf218b2eaa83f",
+      "bytes": 11844
+    },
+    {
+      "path": "assets/lds/build-kit/assets/bai-jamjuree-latin-400-normal.woff2",
+      "sha256": "5200faf54f32adc1dc47b8522adbd1399e739f4ce5c9236866806c04d6397b19",
+      "bytes": 11596
+    },
+    {
+      "path": "assets/lds/build-kit/assets/bai-jamjuree-thai-400-normal.woff2",
+      "sha256": "357f8fe9fd08973568a061a2fc266a07819cdc33e8c9bb2b39985cc4ec49bfa9",
+      "bytes": 9168
+    },
+    {
+      "path": "assets/lds/build-kit/assets/material-symbols-rounded-nav-300.woff2",
+      "sha256": "d7e283106ed2898726b24504c4e0f5ad524292984a90a4d29553c7dcf53b9657",
+      "bytes": 2500
+    },
+    {
+      "path": "assets/lds/build-kit/assets/ibm-plex-sans-thai-looped-latin-700-normal.woff2",
+      "sha256": "47eb0fe82a8b96cc5f1ac057e2edad4d2550d6b73d4aa030697bf1678047c526",
+      "bytes": 18012
+    },
+    {
+      "path": "assets/icons/icon-portfolio-32.png",
+      "sha256": "5cd19dee724f1a72b2bdcd41467a26e03f76a4bc2d7bd1fe12de6b8b5de665c9",
+      "bytes": 1773
+    },
+    {
+      "path": "assets/icons/icon-portfolio-512.png",
+      "sha256": "d8939f6cc7891c47bbb3dce1ddb04d4c30ce4c7e78e29f6fb0061858dafc881f",
+      "bytes": 28124
+    },
+    {
+      "path": "assets/icons/icon-portfolio-192.png",
+      "sha256": "1d8bbd3d8656a83f33c51364d333bba7ca328faf3ae713238fa9450f7810bf8e",
+      "bytes": 11929
+    },
+    {
+      "path": "assets/icons/icon-portfolio-48.png",
+      "sha256": "443857069292f6910b9e5cc0383cab6da4273acf1e18a47745864729fc46e08e",
+      "bytes": 2897
+    },
+    {
+      "path": "assets/icons/icon-portfolio-180.png",
+      "sha256": "41ac1e302345d29d791fcc26a5e7111aeb3a4e222dff63685743b43d0fdd6ef0",
+      "bytes": 8893
+    },
+    {
+      "path": "assets/icons/icon-portfolio-16.png",
+      "sha256": "c100627d5e8fc9d21d168dbf15f9fdab7f5d6931b04df5164e58137df77feca8",
+      "bytes": 768
+    },
+    {
+      "path": "assets/lds/build-kit/assets/ibm-plex-sans-thai-looped-OFL.txt",
+      "sha256": "e3ac4237aef600394644cdab2375d7011b0f80d2229ff05f47df2e61a109ab57",
+      "bytes": 4832
+    },
+    {
+      "path": "assets/lds/build-kit/assets/bai-jamjuree-OFL.txt",
+      "sha256": "74b7deafa632a5ed301dc322fcc2867ac200402e06b6d0b0b01faf09b8514e3e",
+      "bytes": 5487
+    },
+    {
+      "path": "assets/lds/build-kit/assets/jetbrains-mono-OFL.txt",
+      "sha256": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b",
+      "bytes": 4524
+    },
+    {
+      "path": "assets/lds/build-kit/assets/arvo-OFL.txt",
+      "sha256": "f4f2cb57f7050c4e615863a39bf04811eada567d76d99b10b0f33d1e10e6cccd",
+      "bytes": 4508
+    },
+    {
+      "path": "assets/lds/build-kit/assets/ibm-plex-sans-thai-OFL.txt",
+      "sha256": "1b4f4d1f1463b63f1356e7b6034ad5a94311b35ffb53cc4bf83f2fbda24450e4",
+      "bytes": 4796
+    },
+    {
+      "path": "assets/theme.css",
+      "sha256": "ebab722abbf781d652da0ce84bc31d36daace162755b6ef800b97a1048fec9f8",
+      "bytes": 7836,
+      "scope": "applied UI and categorical colors for this demo only"
+    },
+    {
+      "path": "assets/icons/material-nav-300.woff2",
+      "sha256": "d7e283106ed2898726b24504c4e0f5ad524292984a90a4d29553c7dcf53b9657",
+      "bytes": 2500,
+      "scope": "Selected UI navigation and help icons; Material Symbols Rounded, weight 300"
+    },
+    {
+      "path": "assets/icons/material-symbols-Apache-2.0.txt",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "bytes": 11357,
+      "scope": "Apache 2.0 license retained for the Material Symbols navigation/help icon subset"
+    },
+    {
+      "path": "assets/icons/material-pictogram-300.woff2",
+      "sha256": "6a7584bdd72ea1d1c95af1f098661eff4a2c51c5eec6a911f9b3913228792c9f",
+      "bytes": 1936,
+      "scope": "Metric-tile and heading pictograms (9 glyphs); Material Symbols Rounded, weight 300; the family’s declared exception to LDS nav-7"
+    },
+    {
+      "path": "assets/icons/material-pictogram-300.json",
+      "sha256": "f5a09ceb26332cdf8f772852d453e702cab289f01f05346efdb4c41e9c35c227",
+      "bytes": 1394,
+      "scope": "Pictogram subset manifest: glyph roles, codepoints, axes, source font hash"
+    },
+    {
+      "path": "assets/icons/material-controls-300.json",
+      "sha256": "610f29a602f69894624c155f0f05b5be897dced24aa5b69d2be37b05366b5aa6",
+      "bytes": 1411,
+      "scope": "Control glyph subset manifest; shared bytes of citymeter-shell (js/shell/manifest.json shared)"
+    },
+    {
+      "path": "assets/icons/material-controls-300.woff2",
+      "sha256": "a8d78ffa177e28282b416f071713a4ca1a115ce32bebb3e6ca8c5062499b527a",
+      "bytes": 968,
+      "scope": "Toolbar control glyphs; shared bytes of citymeter-shell (js/shell/manifest.json shared)"
+    }
+  ]
+}

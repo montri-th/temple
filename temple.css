@@ -1,0 +1,133 @@
+/* CityMETER · Temple — additions on top of the family stylesheet of the many-points demos (styles.css,
+   navigation.css and trend.css keep their contracts). Every colour is an LDS 0.9.7 token from assets/theme.css;
+   analytical colours come from js/scales.js and are applied inline with the same HEX on both themes. */
+
+/* ---------- groups of places of worship: a stable assignment of the LDS categorical series
+   landometer-series-10-v8 (assets/theme.css). The map marks (js/places-layer.js) read the same custom properties,
+   so pins, swatches, bars and marks always agree. A group's label always travels with its colour. ---------- */
+:root {
+  --group-buddhist: var(--series-7-fill);
+  --group-islam: var(--series-8-fill);
+  --group-christian: var(--series-1-fill);
+  --group-sikh: var(--series-3-fill);
+  --group-hindu: var(--series-2-fill);
+  --group-other: var(--series-9-fill);
+}
+.store-pin[data-group="buddhist"], .group-buddhist { --pin-fill: var(--group-buddhist); }
+.store-pin[data-group="islam"], .group-islam { --pin-fill: var(--group-islam); }
+.store-pin[data-group="christian"], .group-christian { --pin-fill: var(--group-christian); }
+.store-pin[data-group="sikh"], .group-sikh { --pin-fill: var(--group-sikh); }
+.store-pin[data-group="hindu"], .group-hindu { --pin-fill: var(--group-hindu); }
+.store-pin[data-group="other"], .group-other { --pin-fill: var(--group-other); }
+.mix-fill.neutral-fill { background: var(--text-muted); }
+
+/* ---------- a point the research register has not checked: the cue is the shape — a hollow ring in the group's
+   colour, never a second colour and never an opacity. The words “ตำแหน่งยังไม่ยืนยัน” stand beside it. ---------- */
+.store-pin.is-unverified .pin-dot { background: var(--surface-card); border: 2px solid var(--pin-fill); box-shadow: 0 0 0 1px var(--map-marker-halo); box-sizing: border-box; }
+.store-pin-overlay.is-midzoom .store-pin.is-unverified .pin-dot { border-width: 1.5px; }
+.category-swatch.is-unverified { background: var(--surface-card); border: 2px solid var(--pin-fill, var(--text-muted)); box-sizing: border-box; }
+.legend-pin { background: var(--group-buddhist); }
+.legend-pin.is-unverified { background: var(--surface-card); border: 2px solid var(--group-buddhist); box-shadow: none; box-sizing: border-box; }
+.point-mark { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; box-sizing: border-box; vertical-align: -1px; }
+.point-mark.is-unverified { background: var(--surface-card); border: 2px solid currentColor; }
+.store-status .status-pill { white-space: normal; }
+
+/* ---------- area labels on the map (provinces, districts) ---------- */
+.area-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 3px 4px 3px 8px; font: 700 12px/1.3 var(--font-display); letter-spacing: 0; color: var(--area-label-ink); background: var(--area-label-bg); border: 1px solid var(--area-label-border); border-radius: 6px; max-width: 252px; white-space: nowrap; box-shadow: none; cursor: pointer; }
+.area-label::before { content: ""; width: 8px; height: 8px; flex: 0 0 8px; border: 1.5px solid var(--area-label-ink); border-radius: 2px; opacity: .85; }
+.pictograms-ready .area-label::before { width: 14px; height: 14px; flex-basis: 14px; border: 0; border-radius: 0; font: 300 14px/1 "LDS Material Symbols Rounded Pictogram"; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24; opacity: 1; }
+.pictograms-ready .area-label.level-province::before { content: "\E7F1"; }
+.pictograms-ready .area-label.level-district::before { content: "\E7EE"; }
+.area-label .label-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.area-label .label-count { flex: 0 0 auto; font: 400 12px/1.3 var(--font-mono); min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--area-label-ink); color: var(--area-label-bg); text-align: center; }
+.area-label.is-zero .label-count { background: transparent; color: var(--area-label-ink); border: 1.5px solid var(--data-zero-outline); }
+.area-label:hover { border-color: var(--map-hover-stroke); }
+.area-label.is-selected { border: 2px solid var(--map-selected-stroke); }
+.area-label:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
+.area-label.is-quiet { font-weight: 600; box-shadow: none; }
+.area-label.is-quiet .label-count { background: transparent; color: var(--area-label-ink); border: 1px solid var(--area-label-ink); }
+@media (max-width: 760px) { .area-label { max-width: 224px; } }
+
+/* ---------- the first screen: the two numbers, then the finding ---------- */
+.aha-compare { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.aha-compare strong { color: var(--text-primary); font-weight: 400; font-size: 17px; }
+.aha-compare .pair.is-short, .map-aha .pair { white-space: nowrap; }
+.aha .link-button { font-weight: 600; }
+.aha-secondary .eyebrow { margin-bottom: 2px; }
+.aha-finding { font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+.aha-finding strong { font-weight: 400; font-size: 20px; }
+.aha-names { margin-top: 4px; font-size: 13px; line-height: 1.65; }
+.detail-head > .aha { margin-top: 2px; }
+.metrics-note { margin-top: -12px; }
+.rank-rest { font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+.map-aha .map-aha-finding { margin-top: 4px; color: var(--text-primary); }
+
+/* ---------- legend additions ---------- */
+.legend-context { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); margin-right: 6px; vertical-align: 1px; }
+#category-key > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; }
+#category-items > span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- panel mixes: groups, statuses, sources ---------- */
+.mix-list .mix-button { display: grid; grid-template-columns: minmax(0, 132px) minmax(0, 1fr) 64px; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 3px 6px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.mix-list li { display: block; }
+.mix-list .mix-button:hover { background: var(--surface-alt); }
+.mix-label { white-space: normal; overflow: visible; }
+.mix-text { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.mix-text small { font-size: 12px; color: var(--text-metadata); line-height: 1.4; }
+.mix-list.has-sub .mix-button { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 4px; padding: 6px; }
+.mix-list.has-sub .mix-label { grid-column: 1 / -1; }
+.mix-list.has-sub .mix-track { grid-column: 1; }
+.mix-value { display: grid; justify-items: end; line-height: 1.15; }
+.mix-value small { font-size: 12px; }
+.rank-row.is-quiet .rank-name { color: var(--text-secondary); }
+.rank-name small { font-size: 12px; }
+/* Counts here run to five figures: the value column is wider than the sibling's. */
+.rank-row { grid-template-columns: 22px minmax(0, 1fr) 64px 56px; }
+.btn.more { margin-top: 6px; width: 100%; }
+.id-text { font-size: 12px; overflow-wrap: anywhere; }
+
+/* ---------- a listing as a row of a list ---------- */
+.place-row { display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.place-row:hover { background: var(--surface-alt); }
+.place-row .category-swatch { margin-top: 5px; }
+.place-name { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.place-name strong { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.place-name small { font-size: 12px; color: var(--text-metadata); line-height: 1.5; }
+.place .eyebrow .category-swatch { vertical-align: -1px; }
+.facts { grid-template-columns: 84px minmax(0, 1fr); }
+.results td small { display: block; }
+.row-name { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+
+/* ---------- chart tray ---------- */
+.chart-rest { margin-top: 8px; }
+.bar-value small { font-size: 12px; }
+
+/* Mobile portrait: the compact card over the map sits above the key by the key's live height (--legend-height,
+   styles.css). */
+@media (max-width: 760px) and (orientation: portrait) {
+  .map-legend .legend-block#legend-areas { gap: 4px 8px; }
+  .facts { grid-template-columns: 76px minmax(0, 1fr); }
+}
+
+/* Nothing on this page is set below 12 px (the sibling's base sheet has a few 10–11 px captions). */
+.metrics.compact span, .province-count small, .rank-name small, .mix-value small, .venue-name small, .venue-count small,
+.legend-step, .ramp-ticks, .map-status, .bar-rank, .bar-fill span, .bar-value small, .map-aha .map-aha-crumb, .maplibregl-ctrl-attrib { font-size: 12px; }
+/* Province and district names in English are long: the matrix gives its row heads more room than the sibling. */
+.matrix { width: max(100%, calc(196px + var(--matrix-columns, 8) * 60px)); }
+.matrix col.matrix-head-col { width: 196px; }
+.matrix col.matrix-cell-col { width: calc((100% - 196px) / var(--matrix-columns, 8)); }
+
+/* A heading keeps its own line: when its hint is long the hint goes under it (English hints run longer than Thai). */
+.section-heading { flex-wrap: wrap; row-gap: 2px; }
+.section-heading h3 { flex: 0 0 auto; max-width: 100%; }
+.section-heading .hint { white-space: normal; text-align: right; flex: 1 1 auto; min-width: 0; }
+.trend-section .section-heading .hint { flex-basis: 100%; text-align: left; }
+
+/* A long name in a matrix row head goes onto a second line instead of pushing the area total out of the cell. */
+.matrix tbody th { white-space: normal; overflow: visible; }
+.matrix-row { flex-wrap: wrap; column-gap: 6px; row-gap: 0; line-height: 1.3; }
+.matrix-row > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The table of listings never grows past the top of the map when the comparison tray is open under it. */
+.results { max-height: min(72%, calc(100% - var(--bottom-panel-height) - 8px)); }
+@media (max-width: 760px) { .results { max-height: min(75%, calc(100% - var(--bottom-panel-height) - 8px)); } }

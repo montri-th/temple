@@ -1,0 +1,244 @@
+/**
+ * Reading panel views as HTML strings. Pure: no DOM access, no map.
+ *
+ * Every actionable element carries data-action (and data-id / data-value) and the app binds one delegated click
+ * handler. Actions:
+ *   select-area (data-level, data-index) · select-place · filter (data-field, data-value) · back · explore-top ·
+ *   clear-focus · open-charts · open-table · clear-filter
+ *
+ * Copy is Thai, short and plain; the English page is translated from it (js/lang-en.js), so a number, a name and a
+ * phrase each stand in their own element and a phrase never changes with the data. Units: รายการ = one listing in
+ * the research register (never a verified place, never a place confirmed as open); ผ่านเกณฑ์นับ = passes the
+ * register's count rule; รอตรวจ = waits for a check, with its reason. A listing that may repeat another is shown and
+ * labelled, and is left out of an area total. Missing is never zero.
+ * Tiles and section headings carry pictograms (js/navigation.js PICTOGRAM_CONTRACT); the text is the meaning.
+ */
+import {safeURL, withNoun, hasPoint, isUnverified, districtNoun} from './model.js';
+
+const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+export const num = n => (Number.isFinite(n) ? NUMBER.format(n) : '—');
+/** A share in whole per cent; a share that is not zero and rounds to zero reads “<1%”, never “0%”. */
+const pct = n => (n > 0 && n < 0.5 ? '<1%' : `${NUMBER.format(Math.round(n))}%`);
+/** A number in its own element, a phrase in its own element: the pieces a sentence is made of. */
+const N = (n, tag = 'strong') => `<${tag} class="data-number">${num(n)}</${tag}>`;
+const T = text => `<span>${esc(text)}</span>`;
+
+export function link(url, label, cls = 'source-link') {
+  const u = safeURL(url);
+  return u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : '';
+}
+
+export function thaiDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return iso || '';
+  const [y, m, d] = iso.split('-').map(Number);
+  const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  return `${d} ${months[m - 1]} ${y + 543}`;
+}
+
+/** Metric tile with a pictogram (decorative). */
+export function metricTile(value, label, kind = '') {
+  return `<div class="metric${kind ? ` metric-${kind}` : ' metric-plain'}"><i class="metric-symbol pictogram pic-${esc(kind || 'plain')}" aria-hidden="true"></i><strong class="data-number">${esc(num(value))}</strong><span>${esc(label)}</span></div>`;
+}
+/** Section heading with a pictogram. */
+export const heading = (kind, text, id = '') => `<h3${id ? ` id="${esc(id)}"` : ''}><i class="pictogram pic-${esc(kind)}" aria-hidden="true"></i><span>${esc(text)}</span></h3>`;
+
+const areaButton = (a, label = a.name) => `<button type="button" class="link-button" data-action="select-area" data-level="${esc(a.level)}" data-index="${a.index}">${esc(label)}</button>`;
+
+/** The status of a listing as a pill: passes the count rule, or waits (with the short reason). `title` carries the full sentence. */
+export function statusPill(status) {
+  if (!status) return '';
+  const counted = status.index === 0;
+  return `<span class="status-pill tone-${counted ? 'listed' : 'pending'}" title="${esc(status.th)}">${counted ? T(status.shortTh) : `${T('รอตรวจ')} · ${T(status.shortTh)}`}</span>`;
+}
+/** A listing left out of an area total says so. */
+const outPill = row => (row.inTotals ? '' : '<span class="status-pill tone-neutral" title="แสดงไว้ แต่ไม่นับรวมในยอดของพื้นที่ เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง">ไม่นับรวมในยอดพื้นที่</span>');
+/** A point the register has not checked says so wherever the listing is named. */
+const unverifiedPill = row => (isUnverified(row) ? '<span class="status-pill tone-neutral point-unverified" title="จุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ"><i class="point-mark is-unverified" aria-hidden="true"></i>ตำแหน่งยังไม่ยืนยัน</span>' : '');
+
+/** One listing as a row of a list: its group colour, its name, its group and status in short. */
+export function placeRow(model, r) {
+  const status = model.status[r.st], group = model.groups[r.g];
+  const marks = r.counted ? [group.shortTh, status.shortTh] : [group.shortTh, 'รอตรวจ', status.shortTh];
+  if (!r.inTotals) marks.push('ไม่นับรวมในยอดพื้นที่');
+  if (isUnverified(r)) marks.push('ตำแหน่งยังไม่ยืนยัน');
+  return `<li><button type="button" class="place-row" data-action="select-place" data-id="${esc(r.key)}">
+    <i class="category-swatch group-${esc(r.group)}${hasPoint(r) ? (r.selectedPoint ? '' : ' is-unverified') : ' is-unplaced'}" aria-hidden="true"></i>
+    <span class="place-name"><strong>${esc(r.name)}</strong><small>${marks.map(m => `<span>${esc(m)}</span>`).join(' · ')}</small></span></button></li>`;
+}
+
+/** Bars of a mix (groups, statuses, sources); a row filters the page by its value. */
+function mixBars(mix, {field, label, swatch = false, sub = null} = {}) {
+  if (!mix.length) return '<p class="hint">ไม่มีรายการในตัวกรองนี้</p>';
+  const max = Math.max(1, ...mix.map(m => m.count));
+  return `<ul class="mix-list${sub ? ' has-sub' : ''}" aria-label="${esc(label)}">${mix.map(m => `
+    <li><button type="button" class="mix-button" data-action="filter" data-field="${esc(field)}" data-value="${esc(m.id)}" aria-label="${esc(`${m.th} · ${num(m.count)} รายการ · กดเพื่อดูเฉพาะกลุ่มนี้`)}">
+      <span class="mix-label">${swatch ? `<i class="category-swatch group-${esc(m.id)}" aria-hidden="true"></i>` : ''}<span class="mix-text"><span>${esc(m.short || m.th)}</span>${sub ? sub(m) : ''}</span></span>
+      <span class="mix-track" aria-hidden="true"><span class="mix-fill${swatch ? ` group-${esc(m.id)}` : ' neutral-fill'}" style="width:${Math.max(2, Math.round((m.count / max) * 100))}%"></span></span>
+      <span class="mix-value data-number" aria-hidden="true">${num(m.count)}<small>${pct(m.share * 100)}</small></span></button></li>`).join('')}</ul>`;
+}
+
+const sourceSub = m => `<small>${[m.asOf ? `<span>${esc(m.asOf)}</span>` : (m.dates > 1 ? '<span>วันที่ตามแต่ละรายการ</span>' : ''), m.licence ? `<span>${esc(m.licence.th)}</span>` : ''].filter(Boolean).join(' · ')}</small>`;
+
+/** The one provenance line of a view: dataset · source · date · boundary, then the source of the context file when shown. */
+function footLine(ctx) {
+  const trendSource = ctx.trend?.html ? ` · <span class="foot-trend">${esc(ctx.trend.source)}</span>` : '';
+  return `<p class="hint panel-foot"><span>CityMETER Temple</span> · <span>ทะเบียนวิจัยศาสนสถาน อ่านเมื่อ</span> <span>${esc(thaiDate(ctx.readOn))}</span> · <span>แหล่ง: ทะเบียนและทำเนียบของแต่ละแหล่ง วันที่ตามแต่ละแหล่ง</span> · <span>ขอบเขต: จังหวัดและอำเภอตามที่ทะเบียนวิจัยระบุ</span>${trendSource}</p>`;
+}
+
+/** The area's context over time (js/trend-view.js composes the reading); its heading says it is context, never a figure about the places. */
+function trendSection(ctx) {
+  return ctx.trend?.html ? `<section class="panel-section trend-section" id="ctx-trend" aria-labelledby="ctx-trend-title">
+    <div class="section-heading">${heading('population', 'บริบทของพื้นที่', 'ctx-trend-title')}<span class="hint">คนในทะเบียนราษฎร ไม่ใช่จำนวนศาสนิกชน</span></div>${ctx.trend.html}</section>` : '';
+}
+
+/** What the page counts, in two numbers side by side: every listing shown, and the ones that pass the count rule. */
+function headline(numbers, {eyebrow, filtered = false} = {}) {
+  return `<p class="eyebrow">${esc(eyebrow)}${filtered ? ' · <span>ตามตัวกรอง</span>' : ''}</p>
+    <h2><span class="aha-number data-number">${num(numbers.listings)}</span><span class="aha-headline">รายการในทะเบียนวิจัย</span></h2>
+    <p class="aha-compare"><span class="pair">${N(numbers.counted)} ${T('ผ่านเกณฑ์นับของทะเบียนวิจัย')}</span><span class="pair is-short">${N(numbers.waiting)} ${T('รอตรวจ')}</span></p>
+    <p class="aha-copy">${T('รายการคือสิ่งที่ทะเบียนหรือทำเนียบของแหล่งระบุ ยังไม่ใช่สถานที่ที่ตรวจหน้างาน และยังไม่ยืนยันว่าเปิดทำการวันนี้')}</p>`;
+}
+
+/* ---------- Overview (country · province) ---------- */
+
+/**
+ * ctx = {aha, focusMode ('auto'|'explicit'|'none'), focusNames, focusNumbers, numbers (model.js tally of the area),
+ *        areaName, filtered, ranking [{area,index,level,name,count,listings,counted,waiting,fill,quiet}], nouns,
+ *        groupMix, statusMix, sourceMix, unplaced (tally of the listings no child holds), level, readOn, trend}
+ */
+export function renderOverview(ctx) {
+  const {aha, focusMode = 'auto', numbers, ranking = [], nouns} = ctx;
+  let ahaHTML;
+  if (!numbers.listings) {
+    ahaHTML = `<section class="aha" aria-label="สิ่งที่หน้านี้นับ"><p class="eyebrow">${esc(ctx.areaName)}</p><h2><span class="aha-headline">ไม่พบรายการตามตัวกรองนี้</span></h2>
+      <div class="aha-actions"><button type="button" data-action="clear-filter" data-id="all" class="btn">ล้างตัวกรอง</button></div></section>`;
+  } else {
+    let finding = '', actions = '';
+    if (aha && aha.top.length) {
+      const k = aha.top.length;
+      const childThis = `${aha.nouns.child}นี้`;
+      const names = aha.top.map(t => areaButton(t.area, t.name)).join(' · ');
+      const toggle = focusMode === 'none'
+        ? `<button type="button" data-action="explore-top" class="btn primary">${T('โฟกัส')} ${N(k, 'span')} ${T(aha.nouns.child)}</button>`
+        : `<button type="button" data-action="clear-focus" class="btn">${esc(withNoun('ดูทุก', aha.nouns.child))}</button>`;
+      actions = `<div class="aha-actions">${toggle}<button type="button" data-action="open-charts" class="btn quiet">${esc(withNoun('เปรียบเทียบ', aha.nouns.child))}</button></div>`;
+      finding = focusMode === 'explicit'
+        ? `<div class="aha-secondary"><p class="eyebrow">${T('กำลังสำรวจ')} ${N(ctx.focusNames.length, 'span')} ${T(aha.nouns.child)}</p>
+            <p class="aha-names">${ctx.focusNames.map(a => areaButton(a.area, a.name)).join(' · ')}</p>
+            <p class="aha-copy">${N(ctx.focusNumbers.listings)} ${T('รายการ')} · ${N(ctx.focusNumbers.counted)} ${T('ผ่านเกณฑ์นับ')}</p></div>`
+        : `<div class="aha-secondary"><p class="eyebrow">ข้อค้นพบแรก</p>
+            <p class="aha-finding"><strong class="data-number">${pct(aha.share)}</strong> ${T(`ของยอดรายการอยู่ใน${k > 1 ? ` ${num(k)} ` : ''}${childThis}`)}</p>
+            <p class="aha-names">${names}</p>
+            <p class="aha-copy">${N(aha.topCount)} ${T('จาก')} ${N(aha.total)} ${T('รายการ')}</p></div>`;
+    }
+    ahaHTML = `<section class="aha${focusMode === 'auto' ? ' is-auto' : focusMode === 'explicit' ? ' is-focused' : ''}" aria-label="สิ่งที่หน้านี้นับ">
+      ${headline(numbers, {eyebrow: ctx.areaName, filtered: ctx.filtered})}${finding}${actions}</section>`;
+  }
+  const metrics = `<section class="metrics" aria-label="ตัวเลขของพื้นที่">
+    ${metricTile(numbers.total, 'ยอดของพื้นที่', 'area')}
+    ${metricTile(numbers.notAdded, 'อาจซ้ำ ไม่นับรวมในยอด')}
+    ${metricTile(numbers.placed, 'มีจุดบนแผนที่', 'venue')}
+    ${metricTile(numbers.unverified, 'ตำแหน่งยังไม่ยืนยัน')}
+  </section>
+  <p class="hint metrics-note">${T('ยอดของพื้นที่ใช้ทุกรายการ ยกเว้นรายการที่อาจเป็นแห่งเดียวกับรายการอื่น เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง')}</p>`;
+  // Only the children that hold a listing in view: a filter can leave most of them empty, and an empty one is no rank.
+  const listed = ranking.filter(a => a.listings > 0);
+  const top = listed.slice(0, 10);
+  const max = Math.max(1, ...top.map(a => a.count));
+  const unplacedText = ctx.level === 'country' ? 'รายการยังไม่ระบุจังหวัด' : `รายการที่ทะเบียนวิจัยไม่ระบุ${nouns.child}ที่จับคู่ได้`;
+  const unplaced = ctx.unplaced?.listings ? `<p class="rank-rest"><button type="button" class="link-button" data-action="filter" data-field="place" data-value="${ctx.level === 'country' ? 'no-province' : 'no-district'}">${N(ctx.unplaced.listings, 'span')} ${T(unplacedText)}</button> · ${T('อยู่ในรายการและตาราง ไม่อยู่บนแผนที่ของพื้นที่ย่อย')}</p>` : '';
+  const rankList = top.length ? `<section class="panel-section" aria-labelledby="rank-title">
+    <div class="section-heading">${heading(nouns.childPictogram || 'area', `${nouns.child}ที่มีรายการมากที่สุด`, 'rank-title')}<span class="hint">${N(listed.length, 'span')} ${T(nouns.child)}</span></div>
+    <ol class="rank-list">${top.map((a, i) => `<li><button type="button" class="rank-row${a.quiet ? ' is-quiet' : ''}" data-action="select-area" data-level="${esc(a.level)}" data-index="${a.index}"
+        aria-label="${esc(`อันดับ ${i + 1} · ${a.name} · ${num(a.count)} รายการ`)}">
+        <span class="rank-index data-number" aria-hidden="true">${i + 1}</span>
+        <span class="rank-name"><span>${esc(a.name)}</span>${a.waiting ? `<small>${T('รอตรวจ')} ${N(a.waiting, 'span')}</small>` : ''}</span>
+        <span class="rank-track" aria-hidden="true"><span class="rank-fill" style="width:${Math.max(3, Math.round((a.count / max) * 100))}%;background:${esc(a.fill || 'var(--scale-count-3)')}"></span></span>
+        <span class="rank-value data-number" aria-hidden="true">${num(a.count)}</span></button></li>`).join('')}</ol>
+    ${listed.length > top.length ? `<button type="button" class="btn quiet more" data-action="open-charts">${T('ดูทั้ง')} ${N(listed.length, 'span')} ${T(`${nouns.child}ในกราฟ`)}</button>` : ''}
+    ${unplaced}
+  </section>` : (unplaced ? `<section class="panel-section">${unplaced}</section>` : '');
+  return `${ahaHTML}${metrics}${rankList}${mixSections(ctx)}${trendSection(ctx)}${footLine(ctx)}`;
+}
+
+/** Groups, statuses and sources of the listings in view; a row filters the page. */
+function mixSections(ctx) {
+  const groups = `<section class="panel-section"><div class="section-heading">${heading('type', 'กลุ่มศาสนสถาน')}<span class="hint">ตามที่ทะเบียนระบุ</span></div>${mixBars(ctx.groupMix, {field: 'group', label: 'กลุ่มศาสนสถาน', swatch: true})}</section>`;
+  const status = `<section class="panel-section"><div class="section-heading">${heading('area', 'สถานะตามทะเบียนวิจัย')}<span class="hint">ผ่านเกณฑ์นับ หรือรอตรวจ</span></div>${mixBars(ctx.statusMix, {field: 'status', label: 'สถานะตามทะเบียนวิจัย'})}</section>`;
+  const sources = ctx.sourceMix.length ? `<section class="panel-section"><div class="section-heading">${heading('district', 'ทะเบียนและแหล่ง')}<span class="hint">${N(ctx.sourceMix.length, 'span')} ${T('แหล่ง')}</span></div>${mixBars(ctx.sourceMix, {field: 'source', label: 'ทะเบียนและแหล่ง', sub: sourceSub})}</section>` : '';
+  return `${groups}${status}${sources}`;
+}
+
+/* ---------- District (the leaf level) ---------- */
+
+export function renderDistrict(p, ctx = {}) {
+  if (!p) return '';
+  const shown = p.rows.slice(0, 40);
+  const list = p.rows.length ? `<section class="panel-section"><div class="section-heading">${heading('venue', 'รายการในพื้นที่นี้')}<span class="hint">${N(p.rows.length, 'span')} ${T('รายการ')}</span></div>
+    <ul class="outlet-list">${shown.map(r => placeRow(ctx.model, r)).join('')}</ul>
+    ${p.rows.length > shown.length ? `<button type="button" class="btn quiet more" data-action="open-table">${T('ดูทั้ง')} ${N(p.rows.length, 'span')} ${T('รายการในตาราง')}</button>` : ''}</section>`
+    : '<section class="panel-section"><p class="hint">ไม่พบรายการตามตัวกรองนี้</p></section>';
+  return `<section class="detail-head">
+      <button type="button" class="btn quiet back" data-action="back">กลับ</button>
+      <section class="aha" aria-label="สิ่งที่หน้านี้นับ">${headline(p.numbers, {eyebrow: ctx.districtLabel || p.district.name, filtered: ctx.filtered})}
+        <p class="aha-copy">${areaButton(p.province)}${p.rank ? ` · ${T('อันดับ')} ${N(p.rank, 'span')} ${T('จาก')} ${N(p.siblings, 'span')} ${T(ctx.siblingNoun || 'อำเภอ')}` : ''}</p></section>
+      <div class="metrics compact">${metricTile(p.numbers.total, 'ยอดของพื้นที่', 'area')}${metricTile(p.numbers.notAdded, 'อาจซ้ำ ไม่นับ')}${metricTile(p.numbers.placed, 'มีจุด', 'venue')}${metricTile(p.numbers.unverified, 'จุดยังไม่ยืนยัน')}</div>
+      <div class="detail-actions"><button type="button" class="btn" data-action="open-table">ดูรายการในตาราง</button><button type="button" class="btn quiet" data-action="open-charts">${esc(`เปรียบเทียบใน${p.province.name}`)}</button></div>
+    </section>
+    ${list}${mixSections({groupMix: p.groupMix, statusMix: p.statusMix, sourceMix: p.sourceMix})}${trendSection(ctx)}${footLine(ctx)}`;
+}
+
+/* ---------- One listing ---------- */
+
+export function renderPlace(d, ctx = {}) {
+  if (!d) return '';
+  const r = d.row;
+  const area = [];
+  // Bangkok has เขต where the other provinces have อำเภอ: the words of the listing follow its province.
+  const noun = districtNoun(d.province);
+  if (d.subdistrict) area.push(`<span class="as-stated" title="ตำบลหรือแขวงตามที่แหล่งเขียน">${esc(d.subdistrict)}</span>`);
+  if (d.district) area.push(areaButton(d.district, ctx.districtLabel || d.district.name));
+  else if (d.districtLabel) area.push(`<span class="as-stated" title="${noun}ตามที่แหล่งเขียน ซึ่งไม่ตรงกับชื่อ${noun}ทางการของจังหวัดนี้">${esc(d.districtLabel)}</span>`);
+  if (d.province) area.push(areaButton(d.province));
+  const areaFact = d.province ? area.join(' · ') : '<span class="status-pill tone-neutral">ยังไม่ระบุจังหวัด</span>';
+  const areaNote = d.district && r.districtFromAddress ? `<br><span class="hint">${noun}อ่านจากที่อยู่ที่แหล่งเขียน ทะเบียนวิจัยยังไม่ได้ลงช่อง${noun}</span>`
+    : d.province && !d.district ? `<br><span class="hint">${esc(d.districtLabel ? `ชื่อ${noun}ตามที่แหล่งเขียนไม่ตรงกับชื่อทางการ จึงนับไว้ที่จังหวัด` : `ทะเบียนวิจัยไม่ระบุ${noun} จึงนับไว้ที่จังหวัด`)}</span>`
+    : !d.province ? '<br><span class="hint">ทะเบียนวิจัยไม่ระบุจังหวัดของรายการนี้ จึงอยู่ในรายการของทั้งประเทศเท่านั้น</span>' : '';
+  const pointFact = d.point
+    ? `<span>${esc(d.point.th)}</span>${unverifiedPill(r) ? `<br>${unverifiedPill(r)}` : ''}<br><span class="hint">${[d.pointLicence ? `<span>${esc(d.pointLicence.th)}</span>` : '', d.pointReadOn ? `<span>อ่านเมื่อ</span> <span>${esc(thaiDate(d.pointReadOn))}</span>` : '', link(d.pointRef, 'ดูใน OpenStreetMap')].filter(Boolean).join(' · ')}</span><br><span class="hint">จุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า</span>`
+    : `<span>ทะเบียนวิจัยยังไม่มีจุดของรายการนี้</span>${d.province ? `<br><span class="hint">${r.inTotals ? 'รายการยังอยู่ในยอดและรายการของพื้นที่ตามที่ทะเบียนระบุ' : 'รายการยังอยู่ในรายการของพื้นที่ตามที่ทะเบียนระบุ'}</span>` : ''}`;
+  const statusFact = `<span>${esc(d.status.th)}</span>${r.inTotals ? '' : '<br><span class="hint">แสดงไว้ แต่ไม่นับรวมในยอดของพื้นที่ เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง</span>'}${d.sameAs
+    ? `<br><span class="hint"><span>ทะเบียนวิจัยระบุว่าอาจเป็นแห่งเดียวกับ</span> <button type="button" class="link-button" data-action="select-place" data-id="${esc(d.sameAs.key)}">${esc(d.sameAs.name)}</button></span>` : ''}`;
+  const sourceFact = `<span>${esc(d.source.th)}</span><br><span class="hint"><span>${esc(d.source.asOfTh)}</span>${d.licence ? ` · <span>${esc(d.licence.th)}</span>` : ''}</span>${r.publicView
+    ? '<br><span class="hint">ทะเบียนวิจัยจัดรายการนี้ไว้ในชุดนับที่แหล่งระบุสัญญาอนุญาตแบบเปิด</span>' : ''}`;
+  const nearbyTitle = d.nearbyScope === 'district' ? `รายการอื่นใน${noun}เดียวกัน` : `รายการอื่นของจังหวัดที่ไม่ระบุ${noun}`;
+  const nearby = d.nearbyCount ? `<section class="panel-section"><div class="section-heading">${heading('venue', nearbyTitle)}<span class="hint">${N(d.nearbyCount, 'span')} ${T('รายการ')}</span></div>
+      <ul class="outlet-list">${d.nearby.map(s => placeRow(ctx.model, s)).join('')}</ul></section>` : '';
+  return `<section class="detail-head place">
+      <button type="button" class="btn quiet back" data-action="back">กลับ</button>
+      <p class="eyebrow"><i class="category-swatch group-${esc(r.group)}" aria-hidden="true"></i> <span>${esc(d.group.th)}</span> · <span>${esc(d.kind.th)}</span></p>
+      <h2>${esc(r.name)}</h2>
+      <p class="store-status">${statusPill(d.status)}${outPill(r)}${unverifiedPill(r)}</p>
+      <dl class="facts">
+        <dt>สถานะ</dt><dd>${statusFact}</dd>
+        <dt>พื้นที่</dt><dd>${areaFact}${areaNote}${ctx.detailError ? '<br><span class="hint">โหลดรายละเอียดของรายการไม่สำเร็จ</span>' : d.detailLoaded ? '' : '<br><span class="hint">กำลังโหลดรายละเอียด…</span>'}</dd>
+        <dt>การเปิดทำการ</dt><dd>${esc(d.operation?.th || '')}</dd>
+        <dt>จุดบนแผนที่</dt><dd>${pointFact}</dd>
+        <dt>แหล่งข้อมูล</dt><dd>${sourceFact}</dd>
+        <dt>รหัสรายการ</dt><dd><span class="data-number id-text">${esc(`${ctx.idPrefix || ''}${r.key}`)}</span></dd>
+      </dl>
+      <p class="links">${link(d.url, 'เปิดแหล่งข้อมูล')}</p>
+    </section>
+    ${nearby}${footLine(ctx)}`;
+}
+
+/* ---------- Active filter chips ---------- */
+
+export function renderFilterChips(values, labels) {
+  const chips = [];
+  const push = (key, text) => chips.push(`<li><button type="button" class="filter-chip" data-action="clear-filter" data-id="${esc(key)}" aria-label="${esc(`ล้างตัวกรอง · ${text}`)}"><span>${esc(text)}</span><i aria-hidden="true">×</i></button></li>`);
+  if (values.search) chips.push(`<li><button type="button" class="filter-chip" data-action="clear-filter" data-id="search" aria-label="ล้างคำค้นหา"><span>ค้นหา</span> <span class="keep-thai" translate="no">“${esc(values.search)}”</span><i aria-hidden="true">×</i></button></li>`);
+  for (const key of ['group', 'kind', 'status', 'source', 'point', 'place']) if (values[key]) push(key, labels[key]?.[values[key]] || values[key]);
+  return chips.length ? `<ul class="filter-chips" aria-label="ตัวกรองที่ใช้อยู่">${chips.join('')}<li><button type="button" class="filter-chip clear-all" data-action="clear-filter" data-id="all">ล้างทั้งหมด</button></li></ul>` : '';
+}

@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.3.0",
+  "documentType": "product-brief",
+  "productId": "citymeter-temple",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-25",
+  "language": "th-TH",
+  "languages": [
+    "th",
+    "en"
+  ],
+  "productName": "CityMETER · Temple",
+  "repository": "https://github.com/montri-th/temple",
+  "liveUrl": "https://montri-th.github.io/temple/",
+  "releaseTag": "20261225-r1",
+  "delivery": {
+    "cacheTag": "?v=20261225-r1"
+  },
+  "publication": {
+    "status": "not_published",
+    "note": "built and checked on one machine on 2026-12-25; the live section of handoff/VERIFICATION.md stays empty until the release is published"
+  },
+  "shell": {
+    "name": "citymeter-shell",
+    "version": "0.7.7"
+  },
+  "builtFrom": {
+    "repository": "https://github.com/montri-th/grocery",
+    "productVersion": "0.5.2",
+    "commit": "e83e5eb91681b3d3cb9d2267a8dbc3ac19f733d5",
+    "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md (archetype many-points)"
+  },
+  "registry": {
+    "datasetId": "research.TH.temple",
+    "datasetGroup": "Living",
+    "productDatasetId": "placeOfWorship",
+    "codecDataset": "placeOfWorship"
+  },
+  "request": "At the owner’s request: a demo web for every dataset that has a research master, showing the data as completely as the research register has it — every listing with its status, and every recorded point with a cue when the register has not checked it.",
+  "productStatement": "PRODUCT_STATEMENT.md",
+  "job": "ศาสนสถานในทะเบียนและทำเนียบ อยู่ที่ไหนบ้าง — see where the registers and directories list places of worship, and what the research register says of each listing",
+  "data": {
+    "master": {
+      "title": "CityMETER Temple Thailand — Research Master",
+      "tab": "01_PLACES",
+      "exportSha256": "86dc558a3124aab55ababe0b874cc1aa41469a6ba6ed3e077d99b25d9a70419d",
+      "exportedOn": "2026-12-24",
+      "rows": 53045
+    },
+    "builtOn": "2026-12-25",
+    "masterReadOn": "2026-12-24",
+    "unit": {
+      "th": "รายการในทะเบียนวิจัย",
+      "en": "listings in the research register"
+    },
+    "countRule": {
+      "th": "ผ่านเกณฑ์นับเมื่อเป็นรายการที่ทะเบียนหรือทำเนียบของแหล่งระบุ ซึ่งทะเบียนวิจัยจัดไว้ในขอบเขตที่ใช้งาน มีจังหวัด และไม่ถูกระบุว่าอาจซ้ำกับรายการของแหล่งอื่น รายการที่ยกเลิก รายการที่พักไว้ สถานที่ที่ยังก่อสร้าง กิจกรรมที่ไม่มีสถานที่ประจำ และสถานที่ที่รู้จากประกาศเท่านั้น เป็นรายการรอตรวจ ทะเบียนวิจัยยังไม่ได้ยืนยันว่ารายการใดเปิดทำการวันนี้",
+      "en": "A listing passes the count rule when a source register or directory lists it, the research register keeps it in its active scope, it has a province, and it is not flagged as possibly the same place as another source’s listing. Cancelled rows, held rows, places under construction, programmes without a fixed premise and places known from a notice only wait for a check. The research register has not confirmed any listing as operating today."
+    },
+    "totalsRule": {
+      "th": "ยอดของพื้นที่ใช้ทุกรายการที่มีจังหวัด ยกเว้นรายการที่จะทำให้นับแห่งเดียวกันสองครั้ง คือรายการที่อาจซ้ำกับแหล่งอื่น รายการที่ต้นทางยกเลิก และรายการจากประกาศที่คล้ายกับรายการซึ่งอยู่ในยอดแล้ว",
+      "en": "An area total uses every listing with a province except the listings that would count a place twice: rows flagged as possibly the same place as another source’s listing, cancelled duplicates, and a notice-only row that resembles a listing already in the total."
+    },
+    "counts": {
+      "listings": 53045,
+      "passCountRule": 52630,
+      "waiting": 415,
+      "waitingByReason": {
+        "not_additive": 390,
+        "event_notice_only": 19,
+        "cancelled": 2,
+        "held_anomaly": 1,
+        "planned": 1,
+        "not_fixed_premise": 1,
+        "no_province": 1
+      },
+      "outOfAreaTotals": 394,
+      "nationalTotal": 52651,
+      "inProvinceTotals": 52650,
+      "withoutProvince": 37,
+      "byGroup": {
+        "buddhist": 43868,
+        "islam": 3809,
+        "christian": 5324,
+        "sikh": 16,
+        "hindu": 10,
+        "other": 18
+      },
+      "passCountRuleByGroup": {
+        "buddhist": 43854,
+        "islam": 3806,
+        "christian": 4947,
+        "sikh": 16,
+        "hindu": 7,
+        "other": 0
+      },
+      "bySource": {
+        "NOB-REG-2024": 43858,
+        "CHR-SOURCE-01": 4947,
+        "CICOT-DIR": 3806,
+        "CHR-SOURCE-02": 321,
+        "CHR-SOURCE-10": 34,
+        "EVENT-SOURCE": 19,
+        "PRIMARY": 17,
+        "DRA-SIKH": 16,
+        "CHR-SOURCE-09": 10,
+        "NETWORK-SOURCE": 7,
+        "ANAM-DIRECTORY-2026": 7,
+        "DRA-HINDU": 3
+      },
+      "passCountRuleBySource": {
+        "NOB-REG-2024": 43854,
+        "CHR-SOURCE-01": 4947,
+        "CICOT-DIR": 3806,
+        "DRA-SIKH": 16,
+        "NETWORK-SOURCE": 4,
+        "DRA-HINDU": 3
+      },
+      "provinces": 77,
+      "districtsWithAListing": 928,
+      "withDistrict": 52785,
+      "districtFromTheRegisterColumn": 48978,
+      "districtReadFromTheSourceAddress": 3807,
+      "points": {
+        "drawn": 1801,
+        "selectedByTheRegister": 329,
+        "positionNotVerified": 1472,
+        "byKind": {
+          "osm_named_place_area_reference": 183,
+          "osm_candidate_area_reference": 1342,
+          "citymeter_production_place_of_worship": 5,
+          "osm_candidate_building_reference": 130,
+          "osm_named_place_node": 141
+        }
+      },
+      "withheld": 0
+    },
+    "rights": {
+      "asTheRegisterRecords": {
+        "not_assessed": 8829,
+        "not_specified": 43858,
+        "open": 358
+      },
+      "registerDecision": {
+        "exclude": 8829,
+        "hold": 43858,
+        "include": 358
+      },
+      "registerPublicCountView": {
+        "records": 358,
+        "rights": "g0_open_data_common",
+        "source": "https://data.go.th/dataset/mr_30234_01111",
+        "deployment": "not_deployed"
+      },
+      "statement": "The research register records an explicit open licence for one source only (the 2024 legal roster of Catholic churches). For the national temple register it records that the source states no licence, and for every other source that it has not assessed the licence: public access is not a reuse permission. Every listing is shown at the owner’s request.",
+      "shownAtTheOwnersRequest": "every listing is shown whatever its source register; this is not a licence grant by any source"
+    },
+    "files": {
+      "data/places.json": "319e0e184f8da5e23e84007d7df78d56eba1dc435dd9d1bc3f3ef05e5c63b69f",
+      "data/areas.json": "4bd6354133f2500c9421a7a28ccbc535d25943a74c01685225c5e738d1632d9f",
+      "data/geo/provinces.json": "e5c9f5432a20cd02a97bdbec0be4790b61c2bba08cb996dac42c06553c90911f"
+    },
+    "provinceFiles": {
+      "count": 78,
+      "path": "data/p/<code>.json",
+      "hashes": "data/build-report.json files"
+    }
+  },
+  "firstFinding": {
+    "rule": "share of the area total held by the top children of the area (3 of ≥ 9, 2 of ≥ 4, else 1), with numerator and denominator, per selection and filter",
+    "fixtures": {
+      "level": "country",
+      "provinces": [
+        "CMI",
+        "NMA",
+        "UBN"
+      ],
+      "names": [
+        "เชียงใหม่",
+        "นครราชสีมา",
+        "อุบลราชธานี"
+      ],
+      "count": 6713,
+      "total": 52651,
+      "sharePercent": 13
+    },
+    "note": "fixtures of this build, never UI constants: the page computes them from data/places.json"
+  },
+  "metricContract": {
+    "method": "rank-41",
+    "steps": 41,
+    "metrics": {
+      "count": {
+        "scaleId": "count",
+        "scaleVersion": "4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980",
+        "unit": "รายการ",
+        "value": "the area total of listings"
+      }
+    },
+    "states": [
+      "measured",
+      "measured_zero",
+      "no_data",
+      "out_of_scope"
+    ]
+  },
+  "areaContext": {
+    "measure": "population",
+    "kind": "pack",
+    "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
+    "th": "คนในทะเบียนราษฎร",
+    "en": "People in the civil register",
+    "unit": "คน",
+    "grain": "month",
+    "note": "context for the area, read by relative URL from CityMETER · Administrative Area; never a figure about a place of worship, its adherents or the people who attend it"
+  },
+  "invariants": [
+    {
+      "id": "I1",
+      "rule": "The default view holds every listing of the research register: no filter is set at the start and no row is left out of the data."
+    },
+    {
+      "id": "I2",
+      "rule": "Every listing carries its status as the register states it: it passes the count rule, or it waits for a check with the reason."
+    },
+    {
+      "id": "I3",
+      "rule": "An area total, the map colouring, the charts and the first finding add a listing once: a listing flagged as possibly the same place as another is shown and labelled, never added."
+    },
+    {
+      "id": "I4",
+      "rule": "A point the register records and has not selected is drawn only with the cue “position not verified” (a hollow mark of the group colour, and the words); a point is a reference point, never an entrance."
+    },
+    {
+      "id": "I5",
+      "rule": "A point is drawn only inside its listing’s province (0.02° at a border); a candidate in conflict, outside the province, shared by several listings or one of several for a listing is not drawn and is reported."
+    },
+    {
+      "id": "I6",
+      "rule": "Colour scales use all 41 exact LDS samples (rank-41), the same HEX on both themes, no opacity on a data colour; zero is a measured fact and missing is never zero."
+    },
+    {
+      "id": "I7",
+      "rule": "No telephone number, street address, personal name, researcher note, clergy or adherent count is published; a link is https and never a file-sharing or a person’s own page."
+    },
+    {
+      "id": "I8",
+      "rule": "Every view ends with exactly one provenance line: dataset · source · date · boundary, and the source of the area context when it shows."
+    },
+    {
+      "id": "I9",
+      "rule": "No headline, finding or description reads as a count of the country’s places of worship; no listing is called open, verified or official."
+    }
+  ],
+  "notInThisRelease": {
+    "placeHistory": 70368,
+    "abandonedTempleLandRegister": 1469,
+    "note": "tabs of the research register this release does not publish (minimal facts of a listing only)"
+  }
+}

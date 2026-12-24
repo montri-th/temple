@@ -1,0 +1,119 @@
+/**
+ * The documents say what the data says: both numbers of the first screen, the rule for an area total, the points,
+ * and the licence situation exactly as the research register records it — with the sentence that showing every
+ * listing is at the owner's request, and never as a licence grant. Version, tag and dates agree across the tree.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {buildReport, readJSON, readText} from './helpers.js';
+
+const report = buildReport(), s = report.summary, places = readJSON('data/places.json');
+const n = v => new Intl.NumberFormat('en-US').format(v);
+const docs = Object.fromEntries(['DATA_METHOD.md', 'PRODUCT_STATEMENT.md', 'README.md', 'AGENTS.md', 'llms.txt', 'handoff/README.md', 'handoff/VERIFICATION.md'].map(f => [f, readText(f)]));
+const brief = readJSON('handoff/product-brief.json'), pkg = readJSON('package.json'), intent = readJSON('design-intent.json');
+const rights = places.meta.rights.recordsByRights;
+
+test('every document is plain Markdown or text: no byte-order mark, no trailing space, one final newline', () => {
+  for (const [name, text] of Object.entries(docs)) {
+    assert.ok(!text.startsWith('\uFEFF'), `${name}: no BOM`);
+    assert.ok(text.endsWith('\n') && !text.endsWith('\n\n'), `${name}: one final newline`);
+    for (const [i, line] of text.split('\n').entries()) assert.ok(!/[ \t]$/.test(line), `${name}:${i + 1} trailing space`);
+    assert.ok(!/\\[*_#`]/.test(text), `${name}: raw Markdown, nothing escaped`);
+  }
+  assert.ok(!existsSync(new URL('../DATA_METHOD.md.txt', import.meta.url)));
+});
+
+test('the method, the statement and the README give both numbers and say why every listing is shown', () => {
+  for (const name of ['DATA_METHOD.md', 'PRODUCT_STATEMENT.md', 'README.md']) {
+    const t = docs[name];
+    assert.ok(t.includes(n(s.records)), `${name}: every listing (${n(s.records)})`);
+    assert.ok(t.includes(n(s.counted)), `${name}: the listings that pass the count rule (${n(s.counted)})`);
+    assert.ok(t.includes(n(s.waiting)), `${name}: the listings that wait (${n(s.waiting)})`);
+    assert.match(t, /ตามที่เจ้าของขอ/, `${name}: at the owner’s request`);
+    assert.match(t, /ตำแหน่ง(?:ที่)?ยังไม่ยืนยัน/, `${name}: positions the register has not verified`);
+    assert.match(t, /เกณฑ์นับของทะเบียนวิจัย/, `${name}: the register’s count rule`);
+    assert.doesNotMatch(t, /ประเทศไทยมี(?:ศาสนสถาน|วัด)|ทั่วประเทศมี/, `${name}: never a count of the country’s places`);
+  }
+  assert.ok(docs['DATA_METHOD.md'].includes(places.meta.countRuleTh), 'the method quotes the count rule the data carries');
+  assert.ok(docs['README.md'].includes(places.meta.countRuleTh));
+  assert.ok(docs['AGENTS.md'].includes(places.meta.countRule));
+  assert.ok(docs['llms.txt'].includes(places.meta.countRule));
+});
+
+test('the licence paragraph of the method is exact: which register states no licence, which roster is releasable, the counts and the date', () => {
+  const t = docs['DATA_METHOD.md'];
+  const section = t.slice(t.indexOf('## 4.'), t.indexOf('## 5.'));
+  assert.match(section, /ทะเบียนวัด สำนักงานพระพุทธศาสนาแห่งชาติ ลงวันที่ 1 ก\.ค\. 2567 — แหล่ง\*\*ไม่ระบุสัญญาอนุญาต\*\*/);
+  assert.ok(section.includes(`| ${n(rights.not_specified)} |`), 'the register’s rows');
+  assert.match(section, /ทะเบียนวัดคาทอลิกตามกฎหมาย กรมการศาสนา ชุดข้อมูล พ\.ศ\. 2567 — ชุดเดียวที่ทะเบียนวิจัยบันทึกว่า\*\*เผยแพร่ได้\*\*/);
+  assert.ok(section.includes(`| ${n(rights.open)} |`), 'the roster’s rows');
+  assert.ok(section.includes(`| ${n(rights.not_assessed)} |`), 'every other source');
+  assert.equal(rights.not_specified + rights.open + rights.not_assessed, s.records);
+  assert.match(section, /ไม่ใช่การอนุญาตให้นำไปใช้ต่อ/);
+  assert.match(section, /\*\*หน้าเว็บนี้แสดงทุกรายการ ไม่ว่ามาจากทะเบียนหรือทำเนียบใด ตามที่เจ้าของขอ\*\*/);
+  assert.match(section, /ไม่ใช่การได้รับสัญญาอนุญาตจากแหล่งใด/, 'never a licence grant');
+  assert.match(section, /`public_deployment_status` = `not_deployed`/);
+  assert.doesNotMatch(t, /ได้รับอนุญาตแล้ว|อนุญาตให้เผยแพร่ทั้งหมด|เจ้าของอนุมัติ|อนุมัติแล้ว/, 'the request is never written as a permission');
+  // The same facts, shorter, where a reader meets the page first.
+  for (const name of ['README.md', 'PRODUCT_STATEMENT.md', 'llms.txt']) {
+    assert.ok(docs[name].includes(n(rights.not_specified)) && docs[name].includes(n(rights.open)), `${name}: the two counts`);
+    assert.match(docs[name], /ไม่ใช่การได้รับสัญญาอนุญาตจากแหล่ง|not a licence grant/, name);
+  }
+});
+
+test('totals, places and points in the method are the build report’s', () => {
+  const t = docs['DATA_METHOD.md'], p = report.points;
+  for (const v of [s.outOfAreaTotals, s.records - s.outOfAreaTotals, s.inAreaTotals, s.withoutProvince, s.withDistrict, s.districtNotStated, s.districtLabelNotOfficial,
+    p.drawn, p.drawnSelected, p.drawnUnselected, p.candidatePairs.pairs, p.candidatePairs.adminConflict, p.candidatePairs.outsideRowProvince, p.candidateRows.drawn]) {
+    assert.ok(t.includes(n(v)), `DATA_METHOD.md states ${n(v)}`);
+  }
+  for (const [id, count] of Object.entries(s.byStatus)) if (id !== 'counted') assert.ok(t.includes(`| ${n(count)} |`), `${id}: ${count}`);
+  for (const g of places.groups) assert.ok(t.includes(`| ${g.th} | ${n(s.byGroup[g.id])} | ${n(s.countedByGroup[g.id] ?? 0)} |`), g.id);
+  for (const [id, count] of Object.entries(s.bySource)) assert.ok(t.includes(`| ${n(count)} | ${n(s.countedBySource[id] ?? 0)} |`), id);
+  assert.ok(t.includes(report.masterExportSha256), 'the export is named by its SHA-256');
+  assert.match(t, /คนในทะเบียนราษฎร/);
+  assert.match(t, /ไม่ใช่จำนวนศาสนิกชน/);
+});
+
+test('one version, one tag, one release day and one read day across the tree', () => {
+  const html = readText('index.html');
+  const tags = [...new Set([...html.matchAll(/\?v=([0-9]{8}-r[0-9]+)/g)].map(m => m[1]))];
+  assert.equal(tags.length, 1);
+  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.name, 'citymeter-temple');
+  assert.equal(brief.productVersion, pkg.version);
+  assert.equal(intent.productVersion, pkg.version);
+  assert.equal(brief.productId, pkg.name);
+  assert.equal(brief.releaseTag, tags[0]);
+  assert.equal(brief.delivery.cacheTag, `?v=${tags[0]}`);
+  assert.equal(brief.updatedOn.replace(/-/g, ''), tags[0].slice(0, 8), 'the tag is the release day');
+  assert.equal(report.builtOn, brief.updatedOn, 'the data was built on the release day');
+  assert.equal(intent.updatedOn, brief.updatedOn);
+  assert.equal(brief.data.masterReadOn, places.meta.readOn);
+  assert.equal(brief.data.master.exportSha256, report.masterExportSha256);
+  assert.equal(brief.repository, 'https://github.com/montri-th/temple');
+  assert.equal(brief.liveUrl, 'https://montri-th.github.io/temple/');
+  assert.equal(brief.shell.version, readJSON('js/shell/manifest.json').version);
+  assert.match(docs['handoff/VERIFICATION.md'], new RegExp(`release ${pkg.version.replace(/\./g, '\\.')} \\(${brief.updatedOn}\\)`));
+  assert.match(docs['AGENTS.md'], new RegExp(`Started ${brief.updatedOn} \\(release ${pkg.version.replace(/\./g, '\\.')}\\)`));
+});
+
+test('the machine brief carries the same counts as the data, and its fixtures are the data’s', () => {
+  const c = brief.data.counts;
+  assert.equal(c.listings, s.records);
+  assert.equal(c.passCountRule, s.counted);
+  assert.equal(c.waiting, s.waiting);
+  assert.equal(c.outOfAreaTotals, s.outOfAreaTotals);
+  assert.equal(c.nationalTotal, s.records - s.outOfAreaTotals);
+  assert.equal(c.points.drawn, report.points.drawn);
+  assert.equal(c.points.positionNotVerified, report.points.drawnUnselected);
+  assert.equal(c.withheld, 0);
+  assert.deepEqual(brief.data.rights.asTheRegisterRecords, rights);
+  const f = brief.firstFinding.fixtures;
+  assert.equal(f.total, c.nationalTotal);
+  assert.equal(f.sharePercent, Math.round((f.count / f.total) * 100));
+  for (const [rel, hash] of Object.entries(brief.data.files)) assert.equal(hash, report.files[rel].sha256, rel);
+  assert.equal(brief.publication.status, 'not_published', 'the brief does not call the release live');
+  assert.match(docs['handoff/VERIFICATION.md'], /## Live\n\nNot recorded/, 'the live section of the verification record is empty');
+});

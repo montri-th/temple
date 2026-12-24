@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="citymeter:languages" content="th en">
+  <title>Temple · CityMETER</title>
+  <meta name="description" content="รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — วัด มัสยิด โบสถ์ และศาสนสถานอื่นตามทะเบียนและทำเนียบของแต่ละแหล่ง ตั้งแต่ระดับประเทศถึงอำเภอ ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ">
+  <meta name="theme-color" content="#F6F7F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11191D" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Temple · CityMETER">
+  <meta property="og:description" content="รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ ตั้งแต่ระดับประเทศถึงอำเภอ">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://montri-th.github.io/temple/">
+  <style id="launch-critical-styles">
+    html{background:#F6F7F3}html[data-theme="dark"]{background:#11191D}
+    #launch-status{position:fixed;inset:48px 0 0;z-index:30;display:grid;place-items:center;padding:20px;background:var(--surface-canvas,#F6F7F3);color:var(--text-primary,#182327);overflow:auto;font:400 14px/1.65 "Bai Jamjuree",sans-serif}
+    #launch-status[hidden]{display:none!important}
+    .launch-card{width:min(560px,100%);padding:24px;background:var(--surface-card,#FCFCFA);border:1px solid var(--border-default,#C9D0CB);border-radius:16px}
+    .launch-card h2{font-size:24px;line-height:1.4;margin:0 0 12px}.launch-card p{margin:12px 0}
+    .launch-card a{color:inherit;overflow-wrap:anywhere;text-underline-offset:3px}
+    .launch-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.launch-card button{min-height:44px;padding:8px 16px;font:inherit}
+    .launch-card details{margin-top:16px;font-size:12px}.launch-card summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+    .launch-card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.6 "JetBrains Mono",monospace}
+    .launch-card :focus-visible{outline:3px solid var(--interaction-focus-ring,#1D4497);outline-offset:3px}
+    @media(max-width:420px){#launch-status{padding:16px}.launch-card{padding:20px}.launch-card h2{font-size:21px}}
+  </style>
+  <script src="js/shell/launch.js?v=20261225-r1" data-public="https://montri-th.github.io/temple/" data-name="Temple" data-theme-key="citymeter-temple-theme" data-reading="ศาสนสถาน" data-reading-en="listings of places of worship" data-boundary="จังหวัด/อำเภอ" data-boundary-en="province and district outlines"></script>
+  <link rel="icon" href="assets/icons/icon-portfolio-32.png" sizes="32x32">
+  <link rel="icon" href="assets/icons/icon-portfolio-16.png" sizes="16x16">
+  <link rel="icon" href="assets/icons/icon-portfolio-48.png" sizes="48x48">
+  <link rel="apple-touch-icon" href="assets/icons/icon-portfolio-180.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/lds/build-kit/fonts.css?v=20261225-r1">
+  <link rel="stylesheet" href="assets/theme.css?v=20261225-r1">
+  <link rel="stylesheet" href="styles.css?v=20261225-r1">
+  <link rel="stylesheet" href="navigation.css?v=20261225-r1">
+  <link rel="stylesheet" href="trend.css?v=20261225-r1">
+  <link rel="stylesheet" href="temple.css?v=20261225-r1">
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/app.js": "./js/app.js?v=20261225-r1",
+      "./js/area-layers.js": "./js/area-layers.js?v=20261225-r1",
+      "./js/breadcrumb.js": "./js/breadcrumb.js?v=20261225-r1",
+      "./js/camera.js": "./js/camera.js?v=20261225-r1",
+      "./js/chart-model.js": "./js/chart-model.js?v=20261225-r1",
+      "./js/charts.js": "./js/charts.js?v=20261225-r1",
+      "./js/geo-store.js": "./js/geo-store.js?v=20261225-r1",
+      "./js/geometry.js": "./js/geometry.js?v=20261225-r1",
+      "./js/hierarchy.js": "./js/hierarchy.js?v=20261225-r1",
+      "./js/lang-en.js": "./js/lang-en.js?v=20261225-r1",
+      "./js/lang.js": "./js/lang.js?v=20261225-r1",
+      "./js/map-style.js": "./js/map-style.js?v=20261225-r1",
+      "./js/massing.js": "./js/massing.js?v=20261225-r1",
+      "./js/model.js": "./js/model.js?v=20261225-r1",
+      "./js/mvt.js": "./js/mvt.js?v=20261225-r1",
+      "./js/navigation.js": "./js/navigation.js?v=20261225-r1",
+      "./js/panel.js": "./js/panel.js?v=20261225-r1",
+      "./js/pins.js": "./js/pins.js?v=20261225-r1",
+      "./js/places-layer.js": "./js/places-layer.js?v=20261225-r1",
+      "./js/profile-model.js": "./js/profile-model.js?v=20261225-r1",
+      "./js/ramp-legend.js": "./js/ramp-legend.js?v=20261225-r1",
+      "./js/scales.js": "./js/scales.js?v=20261225-r1",
+      "./js/trend-view.js": "./js/trend-view.js?v=20261225-r1",
+      "./js/vendor/earcut.js": "./js/vendor/earcut.js?v=20261225-r1",
+      "./js/vendors.js": "./js/vendors.js?v=20261225-r1",
+      "./js/shell/area-path.js": "./js/shell/area-path.js?v=20261225-r1",
+      "./js/shell/breadcrumb.js": "./js/shell/breadcrumb.js?v=20261225-r1",
+      "./js/shell/building-join.js": "./js/shell/building-join.js?v=20261225-r1",
+      "./js/shell/building-units.js": "./js/shell/building-units.js?v=20261225-r1",
+      "./js/shell/camera.js": "./js/shell/camera.js?v=20261225-r1",
+      "./js/shell/datasets.js": "./js/shell/datasets.js?v=20261225-r1",
+      "./js/shell/geometry.js": "./js/shell/geometry.js?v=20261225-r1",
+      "./js/shell/header.js": "./js/shell/header.js?v=20261225-r1",
+      "./js/shell/i18n.js": "./js/shell/i18n.js?v=20261225-r1",
+      "./js/shell/map-style.js": "./js/shell/map-style.js?v=20261225-r1",
+      "./js/shell/maplibre-guard.js": "./js/shell/maplibre-guard.js?v=20261225-r1",
+      "./js/shell/mvt.js": "./js/shell/mvt.js?v=20261225-r1",
+      "./js/shell/navigation.js": "./js/shell/navigation.js?v=20261225-r1",
+      "./js/shell/terrain.js": "./js/shell/terrain.js?v=20261225-r1",
+      "./js/shell/title.js": "./js/shell/title.js?v=20261225-r1",
+      "./js/shell/trend.js": "./js/shell/trend.js?v=20261225-r1",
+      "./js/shell/url.js": "./js/shell/url.js?v=20261225-r1",
+      "./js/shell/vendors.js": "./js/shell/vendors.js?v=20261225-r1",
+      "./js/shell/venue-xray.js": "./js/shell/venue-xray.js?v=20261225-r1"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js?v=20261225-r1"></script>
+  <script type="module" src="js/navigation.js?v=20261225-r1"></script>
+</head>
+<body>
+<a class="skip" href="#panel">ข้ามไปแผงข้อมูล</a>
+
+<header class="topbar">
+  <a class="brand" href="https://landometer.com/v3/citymeter?d=placeOfWorship" aria-label="CityMETER production">
+    <img src="assets/icons/icon-portfolio-32.png" alt="" width="24" height="24"><span>CityMETER</span>
+  </a>
+  <span class="brand-divider" aria-hidden="true">/</span>
+  <span class="product-name">Temple</span>
+  <div class="top-actions">
+    <a class="text-link" href="PRODUCT_STATEMENT.md" target="_blank" rel="noopener">Product statement</a>
+    <label class="theme-control"><span class="theme-visible-label">ธีม</span>
+      <select id="theme" aria-label="รูปแบบหน้าจอและแผนที่">
+        <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<section id="launch-status" role="status" aria-live="polite" aria-busy="true" aria-labelledby="launch-title">
+  <div class="launch-card">
+    <p class="eyebrow">CITYMETER TEMPLE</p>
+    <h2 id="launch-title">กำลังโหลดข้อมูล</h2>
+    <p id="launch-message">กำลังอ่านรายการศาสนสถานและพื้นที่ หากรอนาน เปิดเว็บสาธารณะได้จากลิงก์นี้</p>
+    <p><a id="launch-public" href="https://montri-th.github.io/temple/">https://montri-th.github.io/temple/</a></p>
+    <div class="launch-actions"><button id="launch-retry" type="button" hidden>ลองโหลดใหม่</button><a href="https://github.com/montri-th/temple" target="_blank" rel="noopener">ดูที่มาใน GitHub</a></div>
+    <details id="launch-debug" hidden><summary>รายละเอียดเพื่อแจ้งปัญหา</summary><pre id="launch-diagnostics"></pre></details>
+    <noscript><p>หน้านี้ต้องใช้ JavaScript เพื่ออ่านข้อมูลและแสดงแผนที่ กรุณาเปิด JavaScript แล้วลองใหม่ หรือเปิดลิงก์เว็บสาธารณะด้านบน</p></noscript>
+  </div>
+</section>
+
+<main class="workspace">
+  <div class="map-column">
+    <section class="map-panel" aria-label="แผนที่พื้นที่และจุดอ้างอิงของรายการ">
+      <div id="map"></div>
+      <div id="map-failure" class="map-failure" hidden></div>
+      <div class="map-toolbar" role="group" aria-label="เครื่องมือแผนที่">
+        <button id="fit-map" type="button">ดูทั้งหมด</button>
+        <button id="country-map" type="button">ประเทศไทย</button>
+        <button id="bangkok-map" type="button">กรุงเทพฯ</button>
+        <button id="toggle-areas" type="button" aria-pressed="true">พื้นที่</button>
+        <button id="toggle-3d" type="button" aria-pressed="true" title="สลับมุมมอง 3 มิติ (อาคารทั้งเมือง) กับแผนผัง 2 มิติ">3D</button>
+        <button id="open-help" type="button" aria-haspopup="dialog" aria-controls="usage-help">วิธีใช้</button>
+        <button id="mobile-panel" type="button" aria-expanded="false" aria-controls="panel">ข้อมูล</button>
+      </div>
+      <section id="map-aha" class="map-aha" aria-label="สิ่งที่หน้านี้นับ" hidden></section>
+      <div class="map-legend" id="map-legend" aria-label="คำอธิบายแผนที่">
+        <div class="legend-block" id="legend-areas">
+          <span class="legend-title" id="legend-title">จังหวัด · ยอดรายการของพื้นที่</span>
+          <span class="legend-steps" id="legend-steps"></span>
+        </div>
+        <div class="legend-block legend-marks">
+          <span><i class="legend-pin" aria-hidden="true"></i><span>จุดที่ทะเบียนวิจัยเลือก</span></span>
+          <span><i class="legend-pin is-unverified" aria-hidden="true"></i><span>ตำแหน่งยังไม่ยืนยัน</span></span>
+          <span class="legend-context-item"><i class="legend-context" aria-hidden="true"></i><span>จุดนอกโฟกัส</span></span>
+          <span class="legend-massing-item is-quiet-item" title="อาคารจาก OpenStreetMap ผ่าน OpenFreeMap แสดงจางเป็นบริบทเมื่อซูมถึงระดับเมือง ความสูงเป็นบริบท ไม่ใช่ผลรังวัด"><i class="legend-massing is-quiet" aria-hidden="true"></i><span>อาคารบริบท</span></span>
+          <details id="category-key"><summary>สีกลุ่มศาสนสถาน</summary><div id="category-items"></div></details>
+        </div>
+      </div>
+      <p class="map-status" id="map-status" aria-live="off"></p>
+    </section>
+
+    <section id="insights" class="insights is-collapsed" aria-labelledby="insight-title">
+      <div class="insight-heading">
+        <h2 id="insight-title">เปรียบเทียบจังหวัด</h2>
+        <span id="chart-scope" class="hint"></span>
+        <button id="toggle-insights" type="button" aria-expanded="false" aria-controls="insight-content">เปิดกราฟ</button>
+        <button id="open-table" type="button"><span>รายการ</span> <span id="result-count" class="data-number"></span></button>
+      </div>
+      <div id="insight-content" hidden>
+        <div class="tabs" role="tablist" aria-label="มุมมองกราฟ">
+          <button role="tab" type="button" id="tab-ranking" aria-selected="true" data-view="ranking" aria-controls="chart">จำนวนรายการ</button>
+          <button role="tab" type="button" id="tab-mix" aria-selected="false" data-view="mix" aria-controls="chart">กลุ่มศาสนสถาน</button>
+        </div>
+        <div id="chart" class="chart" role="tabpanel" aria-labelledby="tab-ranking"></div>
+      </div>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <div class="results-heading">
+        <h2 id="results-title">รายการตามตัวกรอง</h2>
+        <button id="toggle-table" type="button" aria-expanded="true" aria-controls="table-wrap">ปิดตาราง</button>
+      </div>
+      <div id="table-wrap">
+        <p class="hint">กดชื่อรายการเพื่อดูสถานะ พื้นที่ และแหล่งข้อมูล</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">ชื่อรายการ</th><th scope="col">กลุ่ม</th><th scope="col">พื้นที่</th><th scope="col">สถานะ</th><th scope="col">จุดบนแผนที่</th><th scope="col">แหล่งข้อมูล</th></tr></thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </div>
+        <div class="pagination"><button id="prev-page" type="button">ก่อนหน้า</button><span id="page-label" class="data-number"></span><button id="next-page" type="button">ถัดไป</button></div>
+      </div>
+    </section>
+  </div>
+
+  <aside id="panel" class="panel" aria-labelledby="dataset-title">
+    <button id="close-mobile-panel" type="button" class="mobile-close">กลับไปแผนที่</button>
+    <div class="panel-top">
+      <nav id="crumbs" class="crumbs-nav" aria-label="เส้นทางพื้นที่: ประเทศไทย › จังหวัด › อำเภอ/เขต"></nav>
+      <div class="dataset-heading">
+        <p class="eyebrow">CITYMETER · LIVING</p>
+        <h1 id="dataset-title" tabindex="-1">Temple</h1>
+        <p class="intro">ศาสนสถานในทะเบียนและทำเนียบ อยู่ที่ไหนบ้าง</p>
+      </div>
+      <form id="filters" class="filters" autocomplete="off">
+        <label class="search-field">
+          <span class="sr-only">ค้นหาชื่อรายการ กลุ่ม หรือพื้นที่</span>
+          <input type="search" id="search" placeholder="ค้นหาชื่อรายการ กลุ่ม หรือพื้นที่" autocomplete="off">
+        </label>
+        <details id="filter-details" class="filter-details">
+          <summary><span>ตัวกรองและพื้นที่</span><span id="filter-count" class="filter-count" aria-live="polite"></span></summary>
+          <div class="filter-grid">
+            <label><span>กลุ่มศาสนสถาน</span><select id="group"><option value="">ทุกกลุ่ม</option></select></label>
+            <label><span>ชนิดรายการ</span><select id="kind"><option value="">ทุกชนิดรายการ</option></select></label>
+            <label><span>สถานะตามทะเบียนวิจัย</span><select id="status"><option value="">ทุกสถานะ</option></select></label>
+            <label><span>ทะเบียนและแหล่ง</span><select id="source"><option value="">ทุกทะเบียนและแหล่ง</option></select></label>
+            <label><span>จุดบนแผนที่</span><select id="point"><option value="">ทุกรายการ</option></select></label>
+            <label><span>พื้นที่ที่ทะเบียนระบุ</span><select id="place"><option value="">ทุกรายการ</option></select></label>
+            <label><span>จังหวัด</span><select id="province"><option value="">ทุกจังหวัด</option></select></label>
+            <label><span id="district-label">อำเภอ / เขต</span><select id="district" disabled><option value="">เลือกจังหวัดก่อน</option></select></label>
+          </div>
+          <div class="filter-actions"><button type="reset" class="btn quiet">ล้างตัวกรอง</button></div>
+        </details>
+      </form>
+      <div id="filter-chips"></div>
+    </div>
+    <div id="panel-view" class="panel-view"></div>
+  </aside>
+</main>
+
+<dialog id="usage-help" class="usage-dialog" aria-labelledby="usage-help-title" aria-describedby="usage-help-intro">
+  <div class="help-heading">
+    <div><p class="eyebrow">CITYMETER TEMPLE</p><h2 id="usage-help-title">วิธีใช้</h2></div>
+    <button id="close-help" type="button">ปิดวิธีใช้</button>
+  </div>
+  <p id="usage-help-intro" class="help-intro">หน้านี้แสดงทุกรายการศาสนสถานในทะเบียนวิจัยของ CityMETER ตามที่เจ้าของขอ ทั้งรายการที่ผ่านเกณฑ์นับและรายการที่รอตรวจ รายการคือสิ่งที่ทะเบียนหรือทำเนียบของแหล่งระบุ ยังไม่ใช่สถานที่ที่ตรวจหน้างาน และยังไม่ยืนยันว่าเปิดทำการวันนี้</p>
+  <ol class="help-steps">
+    <li><strong>ตัวเลขสองตัวแรก</strong><p>จำนวนรายการในทะเบียนวิจัย และจำนวนที่ผ่านเกณฑ์นับของทะเบียนวิจัย ส่วนที่เหลือคือรายการรอตรวจ ซึ่งบอกเหตุผลไว้ทุกรายการ</p></li>
+    <li><strong>เส้นทาง</strong><p>ประเทศไทย › จังหวัด › อำเภอ/เขต กดระดับใดก็ได้เพื่อย้อนกลับ กดพื้นที่บนแผนที่เพื่อเจาะลง พื้นที่ของรายการคือจังหวัดและอำเภอตามที่ทะเบียนวิจัยระบุ</p></li>
+    <li><strong>สีพื้นที่</strong><p>สีเข้มคือมีรายการมากกว่า ช่วงตัวเลขอยู่ในคำอธิบายมุมล่าง ยอดของพื้นที่ไม่นับรายการที่อาจเป็นแห่งเดียวกับรายการอื่น เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง พื้นที่นอกโฟกัสเหลือเส้นขอบ</p></li>
+    <li><strong>จุดบนแผนที่</strong><p>รายการส่วนใหญ่ยังไม่มีจุด จุดทึบคือจุดที่ทะเบียนวิจัยเลือกแล้ว วงกลวงคือจุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ จึงเขียนว่าตำแหน่งยังไม่ยืนยัน ทุกจุดเป็นจุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า</p></li>
+    <li><strong>สถานะ</strong><p>ทุกรายการบอกว่าผ่านเกณฑ์นับหรือรอตรวจ กรองได้จากตัวกรองสถานะ หรือกดแถบในหัวข้อสถานะตามทะเบียนวิจัย</p></li>
+    <li><strong>กราฟและตาราง</strong><p>เปิดกราฟเพื่อเทียบพื้นที่ย่อยตามจำนวนรายการและกลุ่มศาสนสถาน กดปุ่มรายการเพื่อเปิดตาราง</p></li>
+    <li><strong>บริบทของพื้นที่</strong><p>กราฟคนในทะเบียนราษฎรเป็นบริบทของพื้นที่ ไม่ใช่จำนวนศาสนิกชน และไม่ใช่จำนวนผู้มาประกอบศาสนกิจ</p></li>
+  </ol>
+  <p class="help-keyboard"><strong>คีย์บอร์ด:</strong> <span>Tab ไปยังปุ่ม ลูกศรเลื่อนระหว่างหมุด Enter เลือก Escape ปิด</span></p>
+  <p class="help-links"><a href="https://montri-th.github.io/temple/" id="help-public-site">เว็บ Temple</a> · <a href="https://github.com/montri-th/temple" target="_blank" rel="noopener">ที่มาใน GitHub</a> · <a href="DATA_METHOD.md" target="_blank" rel="noopener">วิธีจัดทำข้อมูล</a> · <a href="https://landometer.com/v3/citymeter?d=placeOfWorship" target="_blank" rel="noopener">CityMETER</a></p>
+</dialog>
+
+<div id="announcement" role="status" class="sr-only"></div>
+</body>
+</html>
