@@ -4,6 +4,8 @@ Started 2026-12-25 (release 0.1.0), at the owner's request for a demo web of eve
 
 Release 0.1.1 (2026-12-25): no map label for an area at zero: a label only for an area that holds a listing under the current filters, or for the selected area.
 
+Release 0.1.2 (2026-12-25): citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it.
+
 This repository is the “many points” kind of the CityMETER demo family: the code of CityMETER · Grocery 0.5.2 (montri-th/grocery @ e83e5eb) carried to places of worship with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. What belongs to this dataset is `scripts/build-data.py`, `data/`, `js/model.js`, `js/hierarchy.js`, `js/profile-model.js`, `js/chart-model.js`, `js/panel.js`, `js/places-layer.js`, `js/pins.js`, `js/lang-en.js`, `temple.css` and the documents.
 
 ## The rule of this release
@@ -60,3 +62,4 @@ At the owner's request the page shows the data as completely as the research reg
 - `npm test`, then `node <hub>/scripts/check-new-demo.mjs . --family <another demo>` (files, shell, discovery, languages, versions, identity, trend, trend-files, hygiene, budget).
 - The portal's file budget is 250 files for this demo (`assets/`, `js/` and root `.css` count twice): the data stays in one file per province.
 - A merge into `main` publishes: it needs the owner's approval each time.
+- Since release 0.1.2 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.

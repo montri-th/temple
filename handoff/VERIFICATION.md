@@ -1,4 +1,6 @@
-# Verification record — release 0.1.1 (2026-12-25)
+# Verification record — release 0.1.2 (2026-12-25)
+
+**Release 0.1.2 (2026-12-25, cache tag `20261225-r3`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 197 pass, 0 fail. The data files are those of release 0.1.1; everything below was recorded for that release unless it says otherwise.
 
 Release 0.1.1 changes one rule: no map label for an area at zero (`js/hierarchy.js` `labelledAreas`). The data files are those of 0.1.0, byte for byte.
 

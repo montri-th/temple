@@ -1,6 +1,6 @@
 {
   "name": "citymeter-temple",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "CityMETER · Temple — listings of places of worship in the research register (temples, mosques, churches and others) by province and district, each with its status and its source",

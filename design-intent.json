@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Temple — where the registers and directories list places of worship, from the country down to the district, every listing with its status",
-  "productVersion": "0.1.1",
+  "productVersion": "0.1.2",
   "updatedOn": "2026-12-25",
   "derivedFrom": "CityMETER Grocery 0.5.2 (montri-th/grocery @ e83e5eb): the same layout, design system, map code and family rules",
   "ldsVersion": "0.9.7",
@@ -46,7 +46,7 @@
     "status, exclusion from a total and an unverified position are written in words wherever the colour or the shape says them"
   ],
   "validation": {
-    "status": "release 0.1.1 verification recorded in handoff/VERIFICATION.md",
+    "status": "release 0.1.2 verification recorded in handoff/VERIFICATION.md",
     "renderedHarness": "Playwright + the pinned MapLibre 5.6.2 + a stub TileJSON with empty tiles; 1440×900 and 393×740; light and dark; Thai and English",
     "liveChecks": "none yet: the live section of handoff/VERIFICATION.md is empty until the release is published",
     "scope": "Applied LDS assets, fonts and the rendered interfaces of this release. No blanket LDS, colour-vision, native-device or completeness claim."
