@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Temple — where the registers and directories list places of worship, from the country down to the subdistrict, every listing with its status",
-  "productVersion": "0.2.4",
+  "productVersion": "0.2.5",
   "updatedOn": "2026-12-25",
   "derivedFrom": "CityMETER Grocery 0.5.2 (montri-th/grocery @ e83e5eb): the same layout, design system, map code and family rules",
   "ldsVersion": "0.9.7",

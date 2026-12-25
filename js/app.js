@@ -58,8 +58,12 @@ import {installPlaceBuildings} from './shell/venue-campus.js';
 import {contextDoc, contextFile, trendAt, trendBlocks, trendSource, validTrend} from './trend-view.js';
 import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {fetchJSON, ensureProvinceGeo, provinceGeoNow, detailNow} from './geo-store.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const THEME_KEY = 'citymeter-temple-theme';
@@ -369,12 +373,14 @@ function comparisonModel() {
   const childLevel = CHILD_LEVEL[levelOf(cmpSel)];
   const focusIds = new Set(childLevel === 'district' && state.sel.district >= 0 ? [state.sel.district] : state.focus.level === childLevel ? state.focus.ids : []);
   const anyFocus = focusIds.size > 0;
+  const everyArea = state.focus.mode !== 'explicit' && state.sel.district < 0;
   const ranked = rankChildren(summary);
   const rank = new Map(ranked.map((c, i) => [c.index, i + 1]));
   const items = summary.map(c => {
     const cls = classify(c.count, classes);
     const focused = !anyFocus || focusIds.has(c.index);
-    return {...c, cls, fill: cls.fill, state: cls.state, rank: rank.get(c.index), focused, quiet: !focused, selected: c.level === 'district' && c.index === state.sel.district};
+    const coloured = focused || everyArea;      // the areas a page picks itself get a strong outline, never the only colour
+    return {...c, cls, fill: cls.fill, state: cls.state, rank: rank.get(c.index), focused, coloured, quiet: !focused, selected: c.level === 'district' && c.index === state.sel.district};
   });
   const byIndex = new Map(items.map(i => [i.index, i]));
   return {cmpSel, childLevel, classes, items, ranked: ranked.map(c => byIndex.get(c.index)), anyFocus};
@@ -513,6 +519,17 @@ function syncPlaceLines() {
   if (building) { const text = buildingText(r); if (building.textContent !== text) building.textContent = text; }
 }
 
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one, or the place of worship that is open.
+const market = createMarket({fetchJSON, dataset: 'temple'});
+function marketView() {
+  const {mode, id} = state.panel, m = M(), r = mode === 'place' && rowByKey(id);
+  if (r) {
+    const province = m.provinces[r.p]?.abbr || '', district = m.districts[r.d]?.code || '', subdistrict = subOf(r) || '';
+    return hasPoint(r) ? {lon: r.lon, lat: r.lat, province, district, subdistrict} : {code: subdistrict ? `${province}/S/${subdistrict}` : district ? `${province}/D/${district}` : province};
+  }
+  return {code: mode === 'subdistrict' && state.sel.sub ? `${m.provinces[state.sel.province].abbr}/S/${state.sel.sub}` : trendAt(m, state.sel)};
+}
+
 function renderPanel() {
   const view = $('panel-view'), m = M(), mode = state.panel.mode;
   renderCrumbs();
@@ -551,6 +568,7 @@ function renderPanel() {
     $('map-aha').hidden = true;
   }
   view.innerHTML = html;
+  market.mount(view, marketView(), {fold: '#ctx-trend'});
   view.dataset.mode = mode;
   const key = `${mode}:${state.panel.id}:${state.sel.province}:${state.sel.district}:${state.sel.sub}`;
   if (key !== renderPanel.lastKey) $('panel').scrollTop = 0;
@@ -893,7 +911,7 @@ function areaLayerModel() {
     if (!p) return null;
     const item = c.childLevel === 'province' ? byChild.get(p.index) : null;
     return {feature: f, index: p.index, key: p.code, name: p.name,
-      fill: item?.fill, filled: show && item ? item.focused : false, zero: item?.state === 'measured_zero',
+      fill: item?.fill, filled: show && item ? item.coloured : false, zero: item?.state === 'measured_zero',
       quiet: item ? item.quiet : true, selected: p.index === state.sel.province, outlined: true};
   }).filter(Boolean);
   const districts = g && lvl !== 'country' ? m.districtsOf[state.sel.province].map(i => {
@@ -902,7 +920,7 @@ function areaLayerModel() {
     const item = c.childLevel === 'district' ? byChild.get(i) : null;
     // The open district gives way to its subdistricts once they are drawn: two colours never lie on one place.
     const yields = i === state.sel.district && Boolean(state.subLevel);
-    return {feature: f, index: i, key: d.code, name: d.name, fill: item?.fill, filled: !yields && show && item ? item.focused : false, zero: !yields && item?.state === 'measured_zero',
+    return {feature: f, index: i, key: d.code, name: d.name, fill: item?.fill, filled: !yields && show && item ? item.coloured : false, zero: !yields && item?.state === 'measured_zero',
       quiet: item ? item.quiet : i !== state.sel.district, selected: i === state.sel.district, outlined: true};
   }).filter(Boolean) : [];
   return {province: provinces, district: districts};

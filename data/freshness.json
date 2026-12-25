@@ -1,0 +1,12 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "temple",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "place-register", "th": "ศาสนสถาน · ทะเบียนวิจัย CityMETER", "en": "Places of worship · CityMETER research register", "cycle": "round", "newest": "2026-11-13", "readOn": "2026-12-24", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/places.json#meta.asOf", "readOn": "data/places.json#meta.readOn", "cycle": "DATA_METHOD.md: “ทะเบียนวิจัย CityMETER”"}, "files": ["data/areas.json", "data/p/*"]},
+  {"id": "buddhist-register", "th": "ทะเบียนวัด · สำนักงานพระพุทธศาสนาแห่งชาติ", "en": "Temple register · National Office of Buddhism", "cycle": "unknown", "newest": "2024-07-01", "readOn": "2026-11-13", "lateAfterDays": null, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "url": "https://gdcatalog.go.th/en/dataset/gdpublish-dataset_onab_13", "from": {"newest": "data/places.json#sources[id=NOB-REG-2024].asOfTh|date", "readOn": "data/places.json#meta.asOf"}},
+  {"id": "christian-register", "th": "ทะเบียนศาสนสถานคริสต์ · กรมการศาสนา", "en": "Register of Christian places · Department of Religious Affairs", "cycle": "unknown", "newest": "2022", "readOn": "2026-11-13", "lateAfterDays": null, "lane": "B", "uses": ["count", "map"], "url": "https://data.go.th/dataset/dra_04_03", "from": {"newest": "data/places.json#sources[id=CHR-SOURCE-01].asOfEn|/^(\\d{4}) /", "readOn": "data/places.json#meta.asOf"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/geo/provinces.json": "outlines and names of areas and lines"}
+}
