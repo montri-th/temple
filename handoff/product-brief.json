@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.0",
+  "productVersion": "0.2.1",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261225-r4",
+  "releaseTag": "20261225-r5",
   "delivery": {
-    "cacheTag": "?v=20261225-r4"
+    "cacheTag": "?v=20261225-r5"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -40,11 +40,16 @@
       "version": "0.2.0",
       "date": "2026-12-25",
       "note": "more places on the map, each labelled by how its point was found: a listing without a point takes the point of the place of the same name on OpenStreetMap, as a position not verified; an opened listing shows its grounds and its buildings, seen from above; the page goes down to the subdistrict; counting is unchanged; citymeter-shell 0.8.0"
+    },
+    {
+      "version": "0.2.1",
+      "date": "2026-12-25",
+      "note": "citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.8.0"
+    "version": "0.8.1"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",

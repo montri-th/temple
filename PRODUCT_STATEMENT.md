@@ -9,7 +9,7 @@ Winning strategy ของชุดข้อมูลนี้ตามโคร
 | Parent product | CityMETER (City Intelligence Base Layer ของ Landometer) · แกน Living |
 | Dataset | Temple — รายการศาสนสถานในทะเบียนและทำเนียบ ทั่วประเทศไทย ตามจังหวัด อำเภอ และตำบล |
 | ทะเบียน | ทะเบียนชุดข้อมูล CityMETER `research.TH.temple` กลุ่ม **Living** · ชุดข้อมูลของ CityMETER `placeOfWorship` |
-| รุ่นเอกสาร | 0.2.0 · 25 ธ.ค. 2569 |
+| รุ่นเอกสาร | 0.2.1 · 25 ธ.ค. 2569 |
 | สถานะ | เดโมจากข้อมูลวิจัย ไม่ใช่ production สร้างและตรวจในเครื่องแล้ว สถานะการเผยแพร่อยู่ใน `handoff/VERIFICATION.md` |
 | ผู้รับผิดชอบ | Landometer · CityMETER |
 
