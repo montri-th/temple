@@ -1,6 +1,6 @@
 {
-  "artifact": "CityMETER Temple — where the registers and directories list places of worship, from the country down to the district, every listing with its status",
-  "productVersion": "0.1.2",
+  "artifact": "CityMETER Temple — where the registers and directories list places of worship, from the country down to the subdistrict, every listing with its status",
+  "productVersion": "0.2.0",
   "updatedOn": "2026-12-25",
   "derivedFrom": "CityMETER Grocery 0.5.2 (montri-th/grocery @ e83e5eb): the same layout, design system, map code and family rules",
   "ldsVersion": "0.9.7",
@@ -22,7 +22,7 @@
     "applied": "assets/theme.css — foundation pairs, semantic states, map roles, data states (noData, zero), categorical series (landometer-series-10-v8), count five-class tokens for single-colour cues, basemap-only tokens",
     "analytical": "js/scales.js — the LDS count family (scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980), its 41-sample LUT unchanged, identical HEX on both themes, method rank-41; the legend (js/ramp-legend.js) shows the 41 discrete swatches, marks the samples in use and ticks min · median · max",
     "categorical": "groups of places of worship: buddhist series-7, islam series-8, christian series-1, sikh series-3, hindu series-2, other series-9 (temple.css --group-*); a group is the register’s label of the place, never a statement about people",
-    "unverifiedPosition": "shape, never colour: a filled dot is a point the register selected, a hollow ring of the same group colour is a point it records and has not checked (map layers, pins, list swatches, key); no second colour, no opacity on a data colour",
+    "unverifiedPosition": "shape, never colour: a filled dot is a point the register selected, a hollow ring of the same group colour is a point nobody has checked — one the register records, or one found under the same name on OpenStreetMap (map layers, pins, list swatches, key); no second colour, no opacity on a data colour",
     "scaleRule": {
       "method": "rank-41: positive values take their mid-rank among the compared values; sample = round(40 × (rank − rankLowest) / (rankHighest − rankLowest)); ties share a sample; one distinct value → sample 40",
       "why": "a few provinces hold several times the listings of most others, so a linear ramp would crowd most provinces into the first samples",
@@ -30,12 +30,14 @@
       "legend": "41 discrete swatches in LUT order (never a CSS gradient), a mark under each sample in use, ticks at the lowest, median and highest shown values, a text alternative with the same values",
       "contrast": "text on a sample takes the better foundation ink (#182327 / #FFFFFF); where neither reaches 4.5:1 (count samples 27–29) the number sits on a neutral backplate; the sample is never recoloured"
     },
-    "notUsed": "no per-resident measure, no diverging scale, no density scale: the page draws one measure, the number of listings of an area"
+    "notUsed": "no per-resident measure, no diverging scale, no density scale: the page draws one measure, the number of listings of an area",
+    "grounds": "outlines only: the grounds of the open listing in the selected-stroke token over a card-colour casing, the grounds of the other listings in view in the emphasis-border token; no fill, no data colour, no opacity",
+    "notKnown": "a subdistrict at zero in a district that holds listings no subdistrict can take is hatched and reads “ยังไม่ทราบ / not known” (the shared subareas layer), never the zero colour"
   },
   "firstScreen": "what is counted comes first: every listing shown, how many pass the register’s count rule and how many wait, in plain words and side by side; then the first finding — the share of the area total held by its top children with numerator and denominator — recomputed at every level and filter",
-  "areaUnit": "ประเทศไทย › จังหวัด › อำเภอ/เขต, as the research register states the province and district of each listing; no smaller unit and no neighbourhood in this release",
-  "focusAndQuiet": "detail only for the focused part (the area, its top children, the open district); the rest stays visible and quiet: area fills and labels, focus dots against small quiet context dots, pins from zoom 14",
-  "countingContract": "one row per listing; an area total adds a listing once (a listing the register flags as possibly the same place as another is listed and labelled, never added); a listing with no province is in the national list only; missing is never zero; no figure about people",
+  "areaUnit": "ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง: province and district as the research register states them; subdistrict by the listing’s drawn point, else by a subdistrict text that is exactly an official name of its own district; no neighbourhood in this release",
+  "focusAndQuiet": "detail only for the focused part (the area, its top children, the open district and its subdistricts, the open listing with its grounds and its buildings); the rest stays visible and quiet: area fills and labels, focus dots against small quiet context dots, pins and quiet outlines of grounds from zoom 14",
+  "countingContract": "one row per listing; an area total adds a listing once (a listing the register flags as possibly the same place as another is listed and labelled, never added); a listing with no province is in the national list only; a listing no subdistrict can take stays counted in its district; missing is never zero; no figure about people; a point, a size of grounds and a building change no count",
   "accessibility": [
     "native form labels and disclosure",
     "visible focus on every control including pins, chart marks and area labels",
@@ -46,9 +48,9 @@
     "status, exclusion from a total and an unverified position are written in words wherever the colour or the shape says them"
   ],
   "validation": {
-    "status": "release 0.1.2 verification recorded in handoff/VERIFICATION.md",
-    "renderedHarness": "Playwright + the pinned MapLibre 5.6.2 + a stub TileJSON with empty tiles; 1440×900 and 393×740; light and dark; Thai and English",
-    "liveChecks": "none yet: the live section of handoff/VERIFICATION.md is empty until the release is published",
+    "status": "release 0.2.0 verification recorded in handoff/VERIFICATION.md",
+    "renderedHarness": "Playwright + the pinned MapLibre 5.6.2 + a stand-in basemap; 1440×900 and 393×740; light and dark; Thai and English",
+    "liveChecks": "none for release 0.2.0: it is built and checked locally and not published; handoff/VERIFICATION.md records what is live",
     "scope": "Applied LDS assets, fonts and the rendered interfaces of this release. No blanket LDS, colour-vision, native-device or completeness claim."
   },
   "layoutContract": {
@@ -61,17 +63,20 @@
   "mapContract": {
     "basemap": "generated at runtime by js/map-style.js on https://tiles.openfreemap.org/planet (OpenMapTiles) with --basemap-* tokens; labels name:th first; no POI, house-number or boundary labels",
     "choropleth": "the area total of listings on all 41 LDS samples (rank-41 over the compared children); fills stop at zoom 9 (provinces) and 12 (districts); measured / measured_zero / no_data / out_of_scope",
-    "points": "every filtered listing with a point is one WebGL mark from zoom 7 (no aggregation); focus marks in the group colour to zoom 14, context marks small and quiet; from zoom 14 the listings in view are HTML pins (≤ 450)",
+    "points": "every filtered listing with a point is one WebGL mark from zoom 7 (no aggregation); focus marks in the group colour to zoom 14, context marks small and quiet; from zoom 14 the listings in view are HTML pins (≤ 450); a point found under the same name on OpenStreetMap is a hollow ring like every unchecked point",
     "massing": "city tier of OpenStreetMap buildings through OpenFreeMap, quiet and 3D only: context, never data",
-    "camera": "plan for wide areas, for phones in portrait and with 3D off; the pitched city preset for a compact district",
-    "breadcrumb": "ประเทศไทย › จังหวัด › อำเภอ/เขต with the CityMETER address of each level for this dataset; a listing is the heading, never a crumb",
-    "areaLabels": "ink chips with the level pictogram and the value badge; quiet labels outside the focus; a label only for an area that holds a listing in its total under the current filters, or for the selected area — an area at zero keeps its zero colour and gets no label (0.1.1)"
+    "camera": "plan for wide areas, for phones in portrait and with 3D off; the pitched city preset for a compact district; an opened listing is seen from above with the shared model preset (pitch 60°, bearing 28°, field of view 14°) fitted to its grounds with a margin, else to the building at its pin at zoom 16.5 at most — never the eye-level view",
+    "breadcrumb": "ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง with the CityMETER address of each level for this dataset; a listing is the heading, never a crumb",
+    "areaLabels": "ink chips with the level pictogram and the value badge; quiet labels outside the focus; a label only for an area that holds a listing in its total under the current filters, or for the selected area — an area at zero keeps its zero colour and gets no label (0.1.1)",
+    "subdistricts": "the subdistricts of the open district through the shared subareas layers: fills by their area totals on the count scale, chips for the ones that hold a listing, the hatch of “not known” where a subdistrict is at zero while some listings of the district stand in none",
+    "grounds": "the outline of the open listing’s grounds, and quietly the grounds of the listings in view from zoom 14 when at least 16 px wide (≤ 120); lines only",
+    "placeBuildings": "the open listing’s buildings through the shared finder (installPlaceBuildings, locateSites false) in the active-layer token, opaque: the buildings in its grounds, else the one at its point, else the nearest within 25 m with a dashed ground sign, else none"
   },
   "chartContract": {
     "ranking": "bars of the area total per child in the same 41-sample colour as the map, with each child’s share of the compared area’s total",
     "matrix": "children × groups of places of worship; every cell the same size; tint = the cell count on all 41 samples; a number whose sample reaches 4.5:1 with neither ink sits on a neutral backplate"
   },
-  "copy": "short natural Thai: รายการ (one listing of the research register) / ผ่านเกณฑ์นับ / รอตรวจ (with its reason) / ยอดของพื้นที่ / ตำแหน่งยังไม่ยืนยัน; no line reads as a count of the country’s places of worship; English is translated from the Thai by js/lang-en.js",
+  "copy": "short natural Thai: รายการ (one listing of the research register) / ผ่านเกณฑ์นับ / รอตรวจ (with its reason) / ยอดของพื้นที่ / ตำแหน่งยังไม่ยืนยัน / บริเวณตามแผนที่ OpenStreetMap ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์; no line reads as a count of the country’s places of worship, calls a point found by a name verified, or ranks a place by the size of its grounds; English is translated from the Thai by js/lang-en.js",
   "knownExceptions": [
     "assets/theme.css keeps basemap-only literal HEX values (declared once per theme, never data colours), as in the sibling",
     "the pictogram subset is the family’s declared exception to nav-7"

@@ -1,16 +1,21 @@
 /**
- * Area hierarchy and the first finding — ประเทศไทย › จังหวัด › อำเภอ/เขต.
+ * Area hierarchy and the first finding — ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง.
  *
- * A selection is {province, district} (indexes, -1 = not chosen). The current area's children are compared at every
- * level:
- *   country  → 77 provinces
- *   province → its districts (อำเภอ; เขต in Bangkok)
- *   district → leaf: the district panel lists its listings.
+ * A selection is {province, district, sub}: indexes for the province and the district (-1 = not chosen) and the
+ * official code of the subdistrict ('' = not chosen). The current area's children are compared at every level:
+ *   country     → 77 provinces
+ *   province    → its districts (อำเภอ; เขต in Bangkok)
+ *   district    → its subdistricts (ตำบล; แขวง in Bangkok), read by the page from CityMETER · Administrative Area
+ *                 (js/subdistricts.js); the district panel lists them and its listings
+ *   subdistrict → leaf: the panel lists its listings.
  *
- * Membership is what the research register states, never a point in a polygon: a listing's province is the
- * register's province label, its district the register's district label when that label is an official district name
- * of the province. A listing whose district the page cannot place stays in its province and is counted there under
- * “no district stated”; a listing without a province is in the national list only.
+ * Province and district are what the research register states: a listing's province is the register's province
+ * label, its district the register's district label when that label is an official district name of the province
+ * (or the district its address names). A listing whose district the page cannot place stays in its province and is
+ * counted there under “no district stated”; a listing without a province is in the national list only. A subdistrict
+ * (0.2.0) is where the listing's drawn point stands, or — without a point — the subdistrict its register text names
+ * exactly; the data says which (data/p/<code>.json `sub`, `subBy`), and a listing it cannot place stays in its
+ * district. No total of a province or of the country depends on a point.
  *
  * An area total (the map's colours, the ranking, the first finding) adds every listing of the area except the ones
  * the register flags as possibly the same place as another listing (row.inTotals): a place is counted once.
@@ -20,39 +25,59 @@
  */
 import {districtNoun, tally} from './model.js';
 
-export const NO_SELECTION = Object.freeze({province: -1, district: -1});
+export const NO_SELECTION = Object.freeze({province: -1, district: -1, sub: ''});
 
-/** Make a selection consistent: a district implies its province. */
+/** The district code a subdistrict code begins with ('103902' → '1039'). */
+export const districtCodeOf = sub => String(sub || '').slice(0, 4);
+
+/**
+ * Make a selection consistent: a subdistrict implies its district (by its code), a district its province. A
+ * subdistrict code of another shape, or of another district than the one chosen, is dropped; whether the code names
+ * a subdistrict is for the page to say once the outlines are read.
+ */
 export function normalizeSelection(model, sel = {}) {
-  let {province = -1, district = -1} = sel;
+  let {province = -1, district = -1, sub = ''} = sel;
+  sub = /^\d{6}$/.test(String(sub || '')) ? String(sub) : '';
+  if (sub && !(district >= 0 && model.districts[district])) district = model.districtByCode?.get(districtCodeOf(sub))?.index ?? -1;
   if (district >= 0 && model.districts[district]) province = model.districts[district].p;
   else district = -1;
   if (!(province >= 0 && model.provinces[province])) province = -1;
   if (province < 0) district = -1;
-  return {province, district};
+  if (district < 0 || districtCodeOf(sub) !== model.districts[district].code) sub = '';
+  return {province, district, sub};
 }
 
 export function levelOf(sel) {
+  if (sel.sub) return 'subdistrict';
   if (sel.district >= 0) return 'district';
   if (sel.province >= 0) return 'province';
   return 'country';
 }
 
-export const CHILD_LEVEL = Object.freeze({country: 'province', province: 'district', district: null});
+/** The level the model itself compares below a level; the subdistricts of a district come from the outlines the
+ * page reads (js/subdistricts.js), not from the model. */
+export const CHILD_LEVEL = Object.freeze({country: 'province', province: 'district', district: null, subdistrict: null});
 
 export function currentArea(model, sel) {
   const level = levelOf(sel);
-  if (level === 'district') return model.districts[sel.district];
+  if (level === 'district' || level === 'subdistrict') return model.districts[sel.district];
   if (level === 'province') return model.provinces[sel.province];
   return model.country;
 }
 
+/** One level up: a subdistrict → its district, a district → its province, a province → the country. */
 export function parentSelection(sel) {
-  return levelOf(sel) === 'district' ? {...sel, district: -1} : {...NO_SELECTION};
+  const level = levelOf(sel);
+  if (level === 'subdistrict') return {...sel, sub: ''};
+  return level === 'district' ? {...sel, district: -1, sub: ''} : {...NO_SELECTION};
 }
 
-/** Listings inside the selected area (the country holds every listing, the ones without a province too). */
-export function areaRows(rows, sel) {
+/**
+ * Listings inside the selected area (the country holds every listing, the ones without a province too). For a
+ * subdistrict the page says where each listing stands: `subOf(row)` gives the official code the data carries for it.
+ */
+export function areaRows(rows, sel, subOf = null) {
+  if (sel.sub) return typeof subOf === 'function' ? rows.filter(r => r.d === sel.district && subOf(r) === sel.sub) : [];
   if (sel.district >= 0) return rows.filter(r => r.d === sel.district);
   if (sel.province >= 0) return rows.filter(r => r.p === sel.province);
   return rows;

@@ -8,11 +8,23 @@
  */
 import {LANG, registerDictionary, registerNames, keepThai, startTranslation} from './shell/i18n.js';
 import DEMO_EN from './lang-en.js';
+import {placedWords, SUB_BY} from './subdistricts.js';
 
 export {LANG};
 
+/**
+ * The words that say how a listing stands in its subdistrict (js/subdistricts.js placedWords), in both languages and
+ * with the nouns of Bangkok and of the other provinces: [Thai, English] pairs for the dictionary.
+ */
+export function placedPairs() {
+  const pairs = [];
+  for (const [noun, districtWord] of [['ตำบล', 'อำเภอ'], ['แขวง', 'เขต']]) for (const by of SUB_BY) pairs.push(placedWords(by, {noun, districtWord}));
+  return pairs;
+}
+
 if (LANG === 'en') {
   registerDictionary(DEMO_EN);
+  registerDictionary({exact: Object.fromEntries(placedPairs())});
   startTranslation();
   // The English is a draft until reviewed: the help dialog says so.
   const note = () => {
@@ -32,7 +44,8 @@ export function dataWords(model) {
   const pairs = [];
   const add = (th, en) => { if (th && en) pairs.push([th, en]); };
   for (const list of [model.groups, model.kinds, model.status, model.sources, model.licences, model.operation, model.points.filter(Boolean)]) {
-    for (const x of list) { add(x.th, x.en); add(x.shortTh, x.shortEn); add(x.asOfTh, x.asOfEn); }
+    // `thBangkok`: the words of a point found by a name, with Bangkok's nouns (แขวง, เขต) — the same English.
+    for (const x of list) { add(x.th, x.en); add(x.thBangkok, x.en); add(x.shortTh, x.shortEn); add(x.asOfTh, x.asOfEn); }
   }
   return pairs;
 }

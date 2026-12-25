@@ -3,8 +3,9 @@
  *
  * Every actionable element carries data-action (and data-id / data-value) and the app binds one delegated click
  * handler. Actions:
- *   select-area (data-level, data-index) · select-place · filter (data-field, data-value) · back · explore-top ·
- *   clear-focus · open-charts · open-table · clear-filter
+ *   select-area (data-level, data-index) · select-subarea (data-id: a subdistrict code) · select-district (data-id: a
+ *   district code) · select-place · filter (data-field, data-value) · back · explore-top · clear-focus · open-charts ·
+ *   open-table · clear-filter
  *
  * Copy is Thai, short and plain; the English page is translated from it (js/lang-en.js), so a number, a name and a
  * phrase each stand in their own element and a phrase never changes with the data. Units: รายการ = one listing in
@@ -13,7 +14,7 @@
  * labelled, and is left out of an area total. Missing is never zero.
  * Tiles and section headings carry pictograms (js/navigation.js PICTOGRAM_CONTRACT); the text is the meaning.
  */
-import {safeURL, withNoun, hasPoint, isUnverified, districtNoun} from './model.js';
+import {safeURL, withNoun, hasPoint, isUnverified, isNamedPoint, districtNoun, subdistrictNoun} from './model.js';
 
 const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -53,8 +54,8 @@ export function statusPill(status) {
 }
 /** A listing left out of an area total says so. */
 const outPill = row => (row.inTotals ? '' : '<span class="status-pill tone-neutral" title="แสดงไว้ แต่ไม่นับรวมในยอดของพื้นที่ เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง">ไม่นับรวมในยอดพื้นที่</span>');
-/** A point the register has not checked says so wherever the listing is named. */
-const unverifiedPill = row => (isUnverified(row) ? '<span class="status-pill tone-neutral point-unverified" title="จุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ"><i class="point-mark is-unverified" aria-hidden="true"></i>ตำแหน่งยังไม่ยืนยัน</span>' : '');
+/** A point nobody has checked says so wherever the listing is named: one the register records, or one found by a name on the map. */
+const unverifiedPill = row => (isUnverified(row) ? `<span class="status-pill tone-neutral point-unverified" title="${isNamedPoint(row) ? 'จุดของสถานที่ชื่อเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง' : 'จุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ'}"><i class="point-mark is-unverified" aria-hidden="true"></i>ตำแหน่งยังไม่ยืนยัน</span>` : '');
 
 /** One listing as a row of a list: its group colour, its name, its group and status in short. */
 export function placeRow(model, r) {
@@ -80,10 +81,16 @@ function mixBars(mix, {field, label, swatch = false, sub = null} = {}) {
 
 const sourceSub = m => `<small>${[m.asOf ? `<span>${esc(m.asOf)}</span>` : (m.dates > 1 ? '<span>วันที่ตามแต่ละรายการ</span>' : ''), m.licence ? `<span>${esc(m.licence.th)}</span>` : ''].filter(Boolean).join(' · ')}</small>`;
 
-/** The one provenance line of a view: dataset · source · date · boundary, then the source of the context file when shown. */
+/**
+ * The one provenance line of a view: dataset · source · date · boundary, then the source of the context file when shown.
+ * `ctx.points`: {day} when the view reads points or grounds from OpenStreetMap (their data day); `ctx.boundary`: the
+ * words of the subdistrict outlines when the view counts by subdistrict (js/shell/subareas.js boundaryText).
+ */
 function footLine(ctx) {
   const trendSource = ctx.trend?.html ? ` · <span class="foot-trend">${esc(ctx.trend.source)}</span>` : '';
-  return `<p class="hint panel-foot"><span>CityMETER Temple</span> · <span>ทะเบียนวิจัยศาสนสถาน อ่านเมื่อ</span> <span>${esc(thaiDate(ctx.readOn))}</span> · <span>แหล่ง: ทะเบียนและทำเนียบของแต่ละแหล่ง วันที่ตามแต่ละแหล่ง</span> · <span>ขอบเขต: จังหวัดและอำเภอตามที่ทะเบียนวิจัยระบุ</span>${trendSource}</p>`;
+  const points = ctx.points?.day ? ` · <span>จุดและบริเวณบนแผนที่: © ผู้ร่วมสร้าง OpenStreetMap (ODbL 1.0) ข้อมูล ณ</span> <span>${esc(thaiDate(ctx.points.day))}</span>` : '';
+  const boundary = ctx.boundary ? ` · <span>ตำบลหรือแขวงตามจุดบนแผนที่ หรือตามชื่อที่ตรงกับชื่อทางการ</span> · <span data-i18n-skip>${esc(ctx.boundary)}</span>` : '';
+  return `<p class="hint panel-foot"><span>CityMETER Temple</span> · <span>ทะเบียนวิจัยศาสนสถาน อ่านเมื่อ</span> <span>${esc(thaiDate(ctx.readOn))}</span> · <span>แหล่ง: ทะเบียนและทำเนียบของแต่ละแหล่ง วันที่ตามแต่ละแหล่ง</span> · <span>ขอบเขต: จังหวัดและอำเภอตามที่ทะเบียนวิจัยระบุ</span>${boundary}${points}${trendSource}</p>`;
 }
 
 /** The area's context over time (js/trend-view.js composes the reading); its heading says it is context, never a figure about the places. */
@@ -93,8 +100,10 @@ function trendSection(ctx) {
 }
 
 /** What the page counts, in two numbers side by side: every listing shown, and the ones that pass the count rule. */
-function headline(numbers, {eyebrow, filtered = false} = {}) {
-  return `<p class="eyebrow">${esc(eyebrow)}${filtered ? ' · <span>ตามตัวกรอง</span>' : ''}</p>
+function headline(numbers, {eyebrow = '', filtered = false} = {}) {
+  // A view whose head already names the area (a subdistrict) passes no eyebrow: the line then says only “by the filters”.
+  const over = [eyebrow ? esc(eyebrow) : '', filtered ? '<span>ตามตัวกรอง</span>' : ''].filter(Boolean).join(' · ');
+  return `${over ? `<p class="eyebrow">${over}</p>` : ''}
     <h2><span class="aha-number data-number">${num(numbers.listings)}</span><span class="aha-headline">รายการในทะเบียนวิจัย</span></h2>
     <p class="aha-compare"><span class="pair">${N(numbers.counted)} ${T('ผ่านเกณฑ์นับของทะเบียนวิจัย')}</span><span class="pair is-short">${N(numbers.waiting)} ${T('รอตรวจ')}</span></p>
     <p class="aha-copy">${T('รายการคือสิ่งที่ทะเบียนหรือทำเนียบของแหล่งระบุ ยังไม่ใช่สถานที่ที่ตรวจหน้างาน และยังไม่ยืนยันว่าเปิดทำการวันนี้')}</p>`;
@@ -141,7 +150,7 @@ export function renderOverview(ctx) {
     ${metricTile(numbers.placed, 'มีจุดบนแผนที่', 'venue')}
     ${metricTile(numbers.unverified, 'ตำแหน่งยังไม่ยืนยัน')}
   </section>
-  <p class="hint metrics-note">${T('ยอดของพื้นที่ใช้ทุกรายการ ยกเว้นรายการที่อาจเป็นแห่งเดียวกับรายการอื่น เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง')}</p>`;
+  <p class="hint metrics-note">${T('ยอดของพื้นที่ใช้ทุกรายการ ยกเว้นรายการที่อาจเป็นแห่งเดียวกับรายการอื่น เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง')}</p>${pointsNote(numbers)}`;
   // Only the children that hold a listing in view: a filter can leave most of them empty, and an empty one is no rank.
   const listed = ranking.filter(a => a.listings > 0);
   const top = listed.slice(0, 10);
@@ -160,6 +169,17 @@ export function renderOverview(ctx) {
     ${unplaced}
   </section>` : (unplaced ? `<section class="panel-section">${unplaced}</section>` : '');
   return `${ahaHTML}${metrics}${rankList}${mixSections(ctx)}${trendSection(ctx)}${footLine(ctx)}`;
+}
+
+/**
+ * What the points of the listings in view are, in one line under the tiles: how many are found by a name on the map
+ * (never a checked position), and how many listings carry the outline of their grounds. A row filters the page.
+ */
+function pointsNote(numbers) {
+  if (!numbers.named && !numbers.grounds) return '';
+  const named = numbers.named ? `<button type="button" class="link-button" data-action="filter" data-field="point" data-value="named">${N(numbers.named, 'span')} ${T('จุดพบจากชื่อเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง')}</button>` : '';
+  const grounds = numbers.grounds ? `<button type="button" class="link-button" data-action="filter" data-field="point" data-value="grounds">${N(numbers.grounds, 'span')} ${T('รายการมีขอบเขตบริเวณตามแผนที่')}</button>` : '';
+  return `<p class="hint metrics-note points-note">${[named, grounds].filter(Boolean).join(' · ')}</p>`;
 }
 
 /** Groups, statuses and sources of the listings in view; a row filters the page. */
@@ -186,28 +206,101 @@ export function renderDistrict(p, ctx = {}) {
       <div class="metrics compact">${metricTile(p.numbers.total, 'ยอดของพื้นที่', 'area')}${metricTile(p.numbers.notAdded, 'อาจซ้ำ ไม่นับ')}${metricTile(p.numbers.placed, 'มีจุด', 'venue')}${metricTile(p.numbers.unverified, 'จุดยังไม่ยืนยัน')}</div>
       <div class="detail-actions"><button type="button" class="btn" data-action="open-table">ดูรายการในตาราง</button><button type="button" class="btn quiet" data-action="open-charts">${esc(`เปรียบเทียบใน${p.province.name}`)}</button></div>
     </section>
-    ${list}${mixSections({groupMix: p.groupMix, statusMix: p.statusMix, sourceMix: p.sourceMix})}${trendSection(ctx)}${footLine(ctx)}`;
+    ${subareaSection(ctx.subareas, subdistrictNoun(p.province))}${list}${mixSections({groupMix: p.groupMix, statusMix: p.statusMix, sourceMix: p.sourceMix})}${trendSection(ctx)}${footLine(ctx)}`;
+}
+
+/**
+ * The subdistricts of the open district: the ranked list the shared module writes (js/shell/subareas.js
+ * subareaListHtml, in the page's language, so the translator leaves it alone), and the rule in one line.
+ * `subareas`: {html} once the outlines and the details are read · {state: 'loading' | 'failed'} before · null: not shown.
+ */
+function subareaSection(subareas, noun) {
+  if (!subareas) return '';
+  if (!subareas.html) {
+    return `<section class="panel-section"><p class="hint">${esc(subareas.state === 'failed' ? `โหลดขอบเขต${noun}ไม่สำเร็จ รายการยังนับอยู่ที่ระดับนี้` : `กำลังโหลดขอบเขต${noun}…`)}</p></section>`;
+  }
+  return `<section class="panel-section subarea-section"><div data-i18n-skip>${subareas.html}</div>
+    <p class="hint">${esc(`รายการอยู่ใน${noun}ตามจุดบนแผนที่ ถ้าไม่มีจุด ใช้ชื่อ${noun}ที่ทะเบียนวิจัยระบุเมื่อตรงกับชื่อทางการเท่านั้น`)}</p></section>`;
+}
+
+/* ---------- Subdistrict (the leaf level, 0.2.0) ---------- */
+
+/**
+ * One subdistrict. p = js/subdistricts.js buildSubProfile (+ rows in reading order, the mixes); ctx.head: the head
+ * block the shared module writes (its name, its size, its rows with their share and density), in the page's language.
+ */
+export function renderSubdistrict(p, ctx = {}) {
+  if (!p) return '';
+  const shown = p.rows.slice(0, 40);
+  const list = p.rows.length ? `<section class="panel-section"><div class="section-heading">${heading('venue', 'รายการในพื้นที่นี้')}<span class="hint">${N(p.rows.length, 'span')} ${T('รายการ')}</span></div>
+    <ul class="outlet-list">${shown.map(r => placeRow(ctx.model, r)).join('')}</ul>
+    ${p.rows.length > shown.length ? `<button type="button" class="btn quiet more" data-action="open-table">${T('ดูทั้ง')} ${N(p.rows.length, 'span')} ${T('รายการในตาราง')}</button>` : ''}</section>`
+    : '<section class="panel-section"><p class="hint">ไม่พบรายการตามตัวกรองนี้</p></section>';
+  return `<section class="detail-head">
+      <button type="button" class="btn quiet back" data-action="back">กลับ</button>
+      <div data-i18n-skip>${ctx.head || ''}</div>
+      <section class="aha" aria-label="สิ่งที่หน้านี้นับ">${headline(p.numbers, {filtered: ctx.filtered})}</section>
+      <div class="metrics compact">${metricTile(p.numbers.total, 'ยอดของพื้นที่', 'area')}${metricTile(p.numbers.notAdded, 'อาจซ้ำ ไม่นับ')}${metricTile(p.numbers.placed, 'มีจุด', 'venue')}${metricTile(p.numbers.unverified, 'จุดยังไม่ยืนยัน')}</div>
+      <div class="detail-actions"><button type="button" class="btn" data-action="open-table">ดูรายการในตาราง</button></div>
+    </section>
+    ${list}${mixSections({groupMix: p.groupMix, statusMix: p.statusMix, sourceMix: p.sourceMix})}${footLine(ctx)}`;
 }
 
 /* ---------- One listing ---------- */
+
+/**
+ * The grounds of a listing as one fact. `grounds`: null — the listing has none in the data · {state: 'loading' |
+ * 'failed'} · {state: 'ready', rai, sqm, url}: the size of the shape OpenStreetMap maps, in ไร่ and square metres,
+ * already in the page's language (js/grounds.js sizeWords). The words say what the size is not: the area of a title deed.
+ */
+export function groundsFact(grounds) {
+  if (!grounds) return '<span>ข้อมูลของรายการนี้ยังไม่มีขอบเขตบริเวณ</span>';
+  if (grounds.state === 'failed') return '<span>โหลดขอบเขตบริเวณไม่สำเร็จ</span>';
+  if (grounds.state !== 'ready') return '<span>กำลังโหลดขอบเขตบริเวณ…</span>';
+  return `<span class="pair" data-i18n-skip><span class="data-number">${esc(grounds.rai)}</span> <span class="data-number">(${esc(grounds.sqm)})</span></span><br><span class="hint">บริเวณตามแผนที่ OpenStreetMap ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์</span><br><span class="hint">${[
+    '<span>ขอบเขตจับคู่กับรายการจากชื่อและพื้นที่ ยังไม่ได้ตรวจทีละแห่ง</span>', '<span>© ผู้ร่วมสร้าง OpenStreetMap · ODbL 1.0</span>', link(grounds.url, 'ดูขอบเขตใน OpenStreetMap')].filter(Boolean).join(' · ')}</span>`;
+}
+
+/**
+ * Where a listing stands below its district, for the area fact: the official subdistrict as a button when the data
+ * places the listing in one, with how; else the subdistrict as its source writes it, with why it is counted in its
+ * district. `sub`: {code, label, words, stated} from the app (the official name comes from the outlines), or null.
+ */
+function subdistrictParts(d, sub) {
+  const stated = d.subdistrict ? `<span class="as-stated" title="ตำบลหรือแขวงตามที่แหล่งเขียน">${esc(d.subdistrict)}</span>` : '';
+  if (sub?.code) {
+    const differs = d.subdistrict && d.subdistrict !== sub.name ? `<br><span class="hint"><span>ทะเบียนวิจัยเขียนว่า</span> ${stated}</span>` : '';
+    return {crumb: `<button type="button" class="link-button" data-action="select-subarea" data-id="${esc(sub.code)}">${esc(sub.label)}</button>`,
+      note: `<br><span class="hint">${esc(sub.words)}</span>${differs}`};
+  }
+  return {crumb: stated, note: sub?.words ? `<br><span class="hint">${esc(sub.words)}</span>` : ''};
+}
 
 export function renderPlace(d, ctx = {}) {
   if (!d) return '';
   const r = d.row;
   const area = [];
   // Bangkok has เขต where the other provinces have อำเภอ: the words of the listing follow its province.
-  const noun = districtNoun(d.province);
-  if (d.subdistrict) area.push(`<span class="as-stated" title="ตำบลหรือแขวงตามที่แหล่งเขียน">${esc(d.subdistrict)}</span>`);
+  const noun = districtNoun(d.province), bangkok = d.province?.code === '10';
+  const sub = subdistrictParts(d, ctx.sub);
+  if (sub.crumb) area.push(sub.crumb);
   if (d.district) area.push(areaButton(d.district, ctx.districtLabel || d.district.name));
   else if (d.districtLabel) area.push(`<span class="as-stated" title="${noun}ตามที่แหล่งเขียน ซึ่งไม่ตรงกับชื่อ${noun}ทางการของจังหวัดนี้">${esc(d.districtLabel)}</span>`);
   if (d.province) area.push(areaButton(d.province));
   const areaFact = d.province ? area.join(' · ') : '<span class="status-pill tone-neutral">ยังไม่ระบุจังหวัด</span>';
   const areaNote = d.district && r.districtFromAddress ? `<br><span class="hint">${noun}อ่านจากที่อยู่ที่แหล่งเขียน ทะเบียนวิจัยยังไม่ได้ลงช่อง${noun}</span>`
+    : d.district && r.districtFromPoint ? `<br><span class="hint">${noun}ตามจุดบนแผนที่ของรายการ ทะเบียนวิจัยไม่ระบุ${noun}</span>`
     : d.province && !d.district ? `<br><span class="hint">${esc(d.districtLabel ? `ชื่อ${noun}ตามที่แหล่งเขียนไม่ตรงกับชื่อทางการ จึงนับไว้ที่จังหวัด` : `ทะเบียนวิจัยไม่ระบุ${noun} จึงนับไว้ที่จังหวัด`)}</span>`
     : !d.province ? '<br><span class="hint">ทะเบียนวิจัยไม่ระบุจังหวัดของรายการนี้ จึงอยู่ในรายการของทั้งประเทศเท่านั้น</span>' : '';
+  // A point found by a name says so in the words of its own area (ตำบล/อำเภอ, or แขวง/เขต in Bangkok), and gives the day of the map data.
+  const pointWords = d.point ? (bangkok && d.point.thBangkok) || d.point.th : '';
+  const pointDay = d.pointReadOn ? `<span>${d.point?.byName ? 'ข้อมูล OpenStreetMap ณ' : 'อ่านเมื่อ'}</span> <span>${esc(thaiDate(d.pointReadOn))}</span>` : '';
   const pointFact = d.point
-    ? `<span>${esc(d.point.th)}</span>${unverifiedPill(r) ? `<br>${unverifiedPill(r)}` : ''}<br><span class="hint">${[d.pointLicence ? `<span>${esc(d.pointLicence.th)}</span>` : '', d.pointReadOn ? `<span>อ่านเมื่อ</span> <span>${esc(thaiDate(d.pointReadOn))}</span>` : '', link(d.pointRef, 'ดูใน OpenStreetMap')].filter(Boolean).join(' · ')}</span><br><span class="hint">จุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า</span>`
+    ? `<span>${esc(pointWords)}</span>${unverifiedPill(r) ? `<br>${unverifiedPill(r)}` : ''}<br><span class="hint">${[d.pointLicence ? `<span>${esc(d.pointLicence.th)}</span>` : '', pointDay, link(d.pointRef, 'ดูใน OpenStreetMap')].filter(Boolean).join(' · ')}</span><br><span class="hint">จุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า</span>`
     : `<span>ทะเบียนวิจัยยังไม่มีจุดของรายการนี้</span>${d.province ? `<br><span class="hint">${r.inTotals ? 'รายการยังอยู่ในยอดและรายการของพื้นที่ตามที่ทะเบียนระบุ' : 'รายการยังอยู่ในรายการของพื้นที่ตามที่ทะเบียนระบุ'}</span>` : ''}`;
+  // The grounds and the building of a listing with a point: what the map draws round it, each with its words.
+  const groundsRow = d.point ? `<dt>บริเวณ</dt><dd id="place-grounds">${groundsFact(ctx.grounds)}</dd>` : '';
+  const buildingRow = d.point ? `<dt>อาคารบนแผนที่</dt><dd><span id="place-building" data-i18n-skip aria-live="polite">${esc(ctx.building || '')}</span><br><span class="hint">อาคารจากแผนที่ฐาน ความสูงเป็นบริบท ไม่ใช่ค่าที่วัด</span></dd>` : '';
   const statusFact = `<span>${esc(d.status.th)}</span>${r.inTotals ? '' : '<br><span class="hint">แสดงไว้ แต่ไม่นับรวมในยอดของพื้นที่ เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง</span>'}${d.sameAs
     ? `<br><span class="hint"><span>ทะเบียนวิจัยระบุว่าอาจเป็นแห่งเดียวกับ</span> <button type="button" class="link-button" data-action="select-place" data-id="${esc(d.sameAs.key)}">${esc(d.sameAs.name)}</button></span>` : ''}`;
   const sourceFact = `<span>${esc(d.source.th)}</span><br><span class="hint"><span>${esc(d.source.asOfTh)}</span>${d.licence ? ` · <span>${esc(d.licence.th)}</span>` : ''}</span>${r.publicView
@@ -222,9 +315,10 @@ export function renderPlace(d, ctx = {}) {
       <p class="store-status">${statusPill(d.status)}${outPill(r)}${unverifiedPill(r)}</p>
       <dl class="facts">
         <dt>สถานะ</dt><dd>${statusFact}</dd>
-        <dt>พื้นที่</dt><dd>${areaFact}${areaNote}${ctx.detailError ? '<br><span class="hint">โหลดรายละเอียดของรายการไม่สำเร็จ</span>' : d.detailLoaded ? '' : '<br><span class="hint">กำลังโหลดรายละเอียด…</span>'}</dd>
+        <dt>พื้นที่</dt><dd>${areaFact}${areaNote}${sub.note}${ctx.detailError ? '<br><span class="hint">โหลดรายละเอียดของรายการไม่สำเร็จ</span>' : d.detailLoaded ? '' : '<br><span class="hint">กำลังโหลดรายละเอียด…</span>'}</dd>
         <dt>การเปิดทำการ</dt><dd>${esc(d.operation?.th || '')}</dd>
         <dt>จุดบนแผนที่</dt><dd>${pointFact}</dd>
+        ${groundsRow}${buildingRow}
         <dt>แหล่งข้อมูล</dt><dd>${sourceFact}</dd>
         <dt>รหัสรายการ</dt><dd><span class="data-number id-text">${esc(`${ctx.idPrefix || ''}${r.key}`)}</span></dd>
       </dl>

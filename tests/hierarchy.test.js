@@ -1,5 +1,5 @@
 /**
- * Country → province → district. An area total adds a listing once: a listing the register flags as possibly the
+ * Country → province → district → subdistrict. An area total adds a listing once: a listing the register flags as possibly the
  * same place as another is listed in its area and left out of the total; a listing with no province is in the
  * national list and in no province's total.
  */
@@ -8,24 +8,51 @@ import assert from 'node:assert/strict';
 import {realModel, buildReport} from './helpers.js';
 import {filterRows, tally} from '../js/model.js';
 import {NO_SELECTION, normalizeSelection, levelOf, parentSelection, currentArea, areaRows, childrenOf, areaKey, levelNouns,
-  summarizeChildren, unplacedRows, rankChildren, buildAha, ahaSize, CHILD_LEVEL} from '../js/hierarchy.js';
+  summarizeChildren, unplacedRows, rankChildren, buildAha, ahaSize, CHILD_LEVEL, districtCodeOf} from '../js/hierarchy.js';
 
 const m = realModel(), s = buildReport().summary;
 const bkk = m.provinceByAbbr.get('BKK'), phraNakhon = m.districtByCode.get('1001');
 
 test('a selection is consistent: a district brings its province, an unknown index is dropped', () => {
-  assert.deepEqual(normalizeSelection(m, {district: phraNakhon.index}), {province: bkk.index, district: phraNakhon.index});
+  assert.deepEqual(normalizeSelection(m, {district: phraNakhon.index}), {province: bkk.index, district: phraNakhon.index, sub: ''});
   assert.deepEqual(normalizeSelection(m, {province: 9999}), NO_SELECTION);
-  assert.deepEqual(normalizeSelection(m, {province: 3, district: 99999}), {province: 3, district: -1});
+  assert.deepEqual(normalizeSelection(m, {province: 3, district: 99999}), {province: 3, district: -1, sub: ''});
   assert.equal(levelOf(NO_SELECTION), 'country');
-  assert.equal(levelOf({province: 0, district: -1}), 'province');
-  assert.equal(levelOf({province: 0, district: 0}), 'district');
-  assert.deepEqual(parentSelection({province: 0, district: 4}), {province: 0, district: -1});
-  assert.deepEqual(parentSelection({province: 0, district: -1}), NO_SELECTION);
+  assert.equal(levelOf({province: 0, district: -1, sub: ''}), 'province');
+  assert.equal(levelOf({province: 0, district: 0, sub: ''}), 'district');
+  assert.deepEqual(parentSelection({province: 0, district: 4, sub: ''}), {province: 0, district: -1, sub: ''});
+  assert.deepEqual(parentSelection({province: 0, district: -1, sub: ''}), NO_SELECTION);
   assert.equal(currentArea(m, NO_SELECTION).code, 'TH');
-  assert.deepEqual(CHILD_LEVEL, {country: 'province', province: 'district', district: null});
+  assert.deepEqual(CHILD_LEVEL, {country: 'province', province: 'district', district: null, subdistrict: null});
   assert.equal(areaKey(bkk), 'BKK');
   assert.equal(areaKey(phraNakhon), '1001');
+});
+
+test('a subdistrict brings its district and its province by its code; a code of another shape or of another district is dropped', () => {
+  const sub = {province: bkk.index, district: phraNakhon.index, sub: '100101'};
+  assert.deepEqual(normalizeSelection(m, {sub: '100101'}), sub, 'the code names its district');
+  assert.deepEqual(normalizeSelection(m, {district: phraNakhon.index, sub: '100101'}), sub);
+  assert.equal(districtCodeOf('100101'), '1001');
+  assert.equal(levelOf(sub), 'subdistrict');
+  assert.deepEqual(parentSelection(sub), {province: bkk.index, district: phraNakhon.index, sub: ''}, 'one level up is its district');
+  assert.equal(currentArea(m, sub).code, '1001', 'the model’s own area of a subdistrict is its district: the outlines name the subdistrict');
+  assert.deepEqual(childrenOf(m, sub), []);
+  for (const wrong of ['1001', '10010', 'abcdef', '999999', 100101.5, null]) {
+    assert.equal(normalizeSelection(m, {sub: wrong}).sub, '', `${wrong}: no subdistrict`);
+  }
+  assert.deepEqual(normalizeSelection(m, {district: phraNakhon.index, sub: '100201'}), {province: bkk.index, district: phraNakhon.index, sub: ''}, 'a subdistrict of another district than the one chosen');
+  assert.deepEqual(normalizeSelection(m, {sub: '999901'}), NO_SELECTION, 'no district of that code');
+});
+
+test('the listings of a subdistrict are the ones the data places in it, never a guess of the page', () => {
+  const inDistrict = m.rows.filter(r => r.d === phraNakhon.index);
+  const where = new Map(inDistrict.map((r, i) => [r, i % 3 === 0 ? '100101' : i % 3 === 1 ? '100102' : '']));
+  const sub = {province: bkk.index, district: phraNakhon.index, sub: '100101'};
+  const got = areaRows(m.rows, sub, r => where.get(r) || '');
+  assert.equal(got.length, inDistrict.filter((_, i) => i % 3 === 0).length);
+  assert.ok(got.every(r => r.d === phraNakhon.index));
+  assert.deepEqual(areaRows(m.rows, sub), [], 'without the data’s word no listing is said to stand in a subdistrict');
+  assert.equal(areaRows(m.rows, {...sub, sub: ''}).length, inDistrict.length, 'the district still holds every one of them');
 });
 
 test('children and nouns follow the level', () => {

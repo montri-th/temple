@@ -5,17 +5,18 @@
  * A listing is a row of a register or a directory: the English never calls one a temple that exists, open or
  * verified, and never says the country “has” a number of them.
  */
-const NOUN = {'จังหวัด': ['province', 'provinces'], 'อำเภอ': ['district', 'districts'], 'เขต': ['district', 'districts'], 'พื้นที่': ['area', 'areas'], 'ช่อง': ['cell', 'cells']};
+const NOUN = {'จังหวัด': ['province', 'provinces'], 'อำเภอ': ['district', 'districts'], 'เขต': ['district', 'districts'], 'ตำบล': ['subdistrict', 'subdistricts'], 'แขวง': ['subdistrict', 'subdistricts'],
+  'พื้นที่': ['area', 'areas'], 'ช่อง': ['cell', 'cells']};;
 const many = (count, th) => (String(count).replace(/,/g, '') === '1' ? NOUN[th][0] : NOUN[th][1]);
 const listings = count => (String(count).replace(/,/g, '') === '1' ? 'listing' : 'listings');
 
 export default {
   exact: {
     // ---- head and launch card
-    'รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — วัด มัสยิด โบสถ์ และศาสนสถานอื่นตามทะเบียนและทำเนียบของแต่ละแหล่ง ตั้งแต่ระดับประเทศถึงอำเภอ ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ':
-      'Listings of places of worship in the CityMETER research register — temples, mosques, churches and other places of worship as each source register or directory lists them, from the country down to a district. Every listing says whether it passes the count rule or waits for a check.',
-    'รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ ตั้งแต่ระดับประเทศถึงอำเภอ':
-      'Listings of places of worship in the CityMETER research register — every listing says whether it passes the count rule or waits for a check, from the country down to a district.',
+    'รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — วัด มัสยิด โบสถ์ และศาสนสถานอื่นตามทะเบียนและทำเนียบของแต่ละแหล่ง ตั้งแต่ระดับประเทศถึงตำบล ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ':
+      'Listings of places of worship in the CityMETER research register — temples, mosques, churches and other places of worship as each source register or directory lists them, from the country down to a subdistrict. Every listing says whether it passes the count rule or waits for a check.',
+    'รายการศาสนสถานในทะเบียนวิจัยของ CityMETER — ทุกรายการบอกสถานะว่าผ่านเกณฑ์นับหรือรอตรวจ ตั้งแต่ระดับประเทศถึงตำบล':
+      'Listings of places of worship in the CityMETER research register — every listing says whether it passes the count rule or waits for a check, from the country down to a subdistrict.',
     'กำลังโหลดข้อมูล': 'Loading the data',
     'กำลังอ่านรายการศาสนสถานและพื้นที่ หากรอนาน เปิดเว็บสาธารณะได้จากลิงก์นี้': 'Reading the listings and the areas. If this takes long, the public site opens from this link.',
     'โหลดข้อมูลไม่สำเร็จ': 'The data did not load',
@@ -80,7 +81,7 @@ export default {
     'พื้นที่ที่มีรายการ': 'areas with a listing',
     // ---- panel: heading, filters
     'กลับไปแผนที่': 'Back to the map',
-    'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › อำเภอ/เขต': 'Area path: Thailand › province › district',
+    'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง': 'Area path: Thailand › province › district › subdistrict',
     'ศาสนสถานในทะเบียนและทำเนียบ อยู่ที่ไหนบ้าง': 'Where the registers and directories list places of worship',
     'ค้นหาชื่อรายการ กลุ่ม หรือพื้นที่': 'Search a listing’s name, a group or an area',
     'ตัวกรองและพื้นที่': 'Filters and area',
@@ -96,6 +97,8 @@ export default {
     'จังหวัด': 'Province',
     'อำเภอ': 'District',
     'เขต': 'District',
+    'ตำบล': 'Subdistrict',
+    'แขวง': 'Subdistrict',
     'ทุกจังหวัด': 'All provinces',
     'ทุกอำเภอ': 'All districts',
     'ทุกเขต': 'All districts',
@@ -185,6 +188,31 @@ export default {
     'ทะเบียนวิจัยจัดรายการนี้ไว้ในชุดนับที่แหล่งระบุสัญญาอนุญาตแบบเปิด': 'The research register keeps this listing in the count set whose source states an open licence',
     'จุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ': 'A point the research register records and has not checked',
     'ตำบลหรือแขวงตามที่แหล่งเขียน': 'Subdistrict as the source writes it',
+    // ---- 0.2.0: points found by a name, grounds, buildings, subdistricts
+    'จุดของสถานที่ชื่อเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง': 'A point of the place of the same name on OpenStreetMap; the position has not been checked',
+    'จุดพบจากชื่อเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง': 'points found under the same name on OpenStreetMap, positions not checked',
+    'รายการมีขอบเขตบริเวณตามแผนที่': 'listings with the outline of their grounds on the map',
+    'พบจากชื่อบนแผนที่ ยังไม่ได้ตรวจ': 'Found by a name on the map, not checked',
+    'พบจากชื่อบนแผนที่': 'Found by a name on the map',
+    'มีขอบเขตบริเวณตามแผนที่': 'With the outline of its grounds on the map',
+    'ข้อมูล OpenStreetMap ณ': 'OpenStreetMap data of',
+    'บริเวณ': 'Grounds',
+    'บริเวณตามแผนที่': 'Grounds as mapped',
+    'ขอบเขตบริเวณของสถานที่ตามแผนที่ OpenStreetMap ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์': 'The outline of a place’s grounds as OpenStreetMap maps it, not the area of a title deed',
+    'อาคารบนแผนที่': 'Building on the map',
+    'อาคารจากแผนที่ฐาน ความสูงเป็นบริบท ไม่ใช่ค่าที่วัด': 'Buildings from the basemap; a height is context, not a measurement',
+    'ข้อมูลของรายการนี้ยังไม่มีขอบเขตบริเวณ': 'The data holds no outline of grounds for this listing yet',
+    'โหลดขอบเขตบริเวณไม่สำเร็จ': 'The outline of the grounds did not load',
+    'กำลังโหลดขอบเขตบริเวณ…': 'Loading the outline of the grounds…',
+    'บริเวณตามแผนที่ OpenStreetMap ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์': 'Grounds as OpenStreetMap maps them, not the area of a title deed',
+    'ขอบเขตจับคู่กับรายการจากชื่อและพื้นที่ ยังไม่ได้ตรวจทีละแห่ง': 'The outline is matched to the listing by a name and an area, not checked place by place',
+    'ดูขอบเขตใน OpenStreetMap': 'See the outline on OpenStreetMap',
+    'ทะเบียนวิจัยเขียนว่า': 'The research register writes',
+    'ยังไม่ทราบ': 'Not known yet',
+    'จุดและบริเวณบนแผนที่: © ผู้ร่วมสร้าง OpenStreetMap (ODbL 1.0) ข้อมูล ณ': 'points and grounds on the map: © OpenStreetMap contributors (ODbL 1.0), data of',
+    'ตำบลหรือแขวงตามจุดบนแผนที่ หรือตามชื่อที่ตรงกับชื่อทางการ': 'subdistrict by the point on the map, or by a name that is exactly an official name',
+    'อำเภอตามจุดบนแผนที่ของรายการ ทะเบียนวิจัยไม่ระบุอำเภอ': 'District by the listing’s point on the map; the research register states no district',
+    'เขตตามจุดบนแผนที่ของรายการ ทะเบียนวิจัยไม่ระบุเขต': 'District by the listing’s point on the map; the research register states no district',
     'อำเภอตามที่แหล่งเขียน ซึ่งไม่ตรงกับชื่ออำเภอทางการของจังหวัดนี้': 'District as the source writes it, which is not an official district name of this province',
     'เขตตามที่แหล่งเขียน ซึ่งไม่ตรงกับชื่อเขตทางการของจังหวัดนี้': 'District as the source writes it, which is not an official district name of this province',
     'ชื่ออำเภอตามที่แหล่งเขียนไม่ตรงกับชื่อทางการ จึงนับไว้ที่จังหวัด': 'The district as the source writes it is not an official name, so the listing is counted at its province',
@@ -205,10 +233,15 @@ export default {
     'ตัวเลขสองตัวแรก': 'The first two numbers',
     'จำนวนรายการในทะเบียนวิจัย และจำนวนที่ผ่านเกณฑ์นับของทะเบียนวิจัย ส่วนที่เหลือคือรายการรอตรวจ ซึ่งบอกเหตุผลไว้ทุกรายการ': 'The listings in the research register, and the ones that pass its count rule. The rest wait for a check, each with its reason.',
     'เส้นทาง': 'Path',
-    'ประเทศไทย › จังหวัด › อำเภอ/เขต กดระดับใดก็ได้เพื่อย้อนกลับ กดพื้นที่บนแผนที่เพื่อเจาะลง พื้นที่ของรายการคือจังหวัดและอำเภอตามที่ทะเบียนวิจัยระบุ': 'Thailand › province › district. Press any level to go back; press an area on the map to go down. A listing’s area is the province and district the research register states.',
+    'ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง กดระดับใดก็ได้เพื่อย้อนกลับ กดพื้นที่บนแผนที่เพื่อเจาะลง จังหวัดและอำเภอของรายการเป็นไปตามที่ทะเบียนวิจัยระบุ ส่วนตำบลใช้จุดบนแผนที่ของรายการ ถ้าไม่มีจุด ใช้ชื่อตำบลที่ทะเบียนวิจัยระบุเมื่อตรงกับชื่อทางการเท่านั้น รายการที่ระบุตำบลไม่ได้ยังนับอยู่ที่อำเภอ':
+      'Thailand › province › district › subdistrict. Press any level to go back; press an area on the map to go down. A listing’s province and district are the ones the research register states. Its subdistrict is where its point on the map stands; without a point, the subdistrict the register names, only when that is exactly an official name. A listing no subdistrict can be given stays counted in its district.',
     'สีพื้นที่': 'Area colours',
     'สีเข้มคือมีรายการมากกว่า ช่วงตัวเลขอยู่ในคำอธิบายมุมล่าง ยอดของพื้นที่ไม่นับรายการที่อาจเป็นแห่งเดียวกับรายการอื่น เพื่อไม่ให้นับแห่งเดียวกันสองครั้ง พื้นที่นอกโฟกัสเหลือเส้นขอบ': 'Darker means more listings; the ranges are in the key at the bottom. An area total leaves out listings that may be the same place as another, so a place is not counted twice. Areas out of focus keep their outline.',
-    'รายการส่วนใหญ่ยังไม่มีจุด จุดทึบคือจุดที่ทะเบียนวิจัยเลือกแล้ว วงกลวงคือจุดที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ จึงเขียนว่าตำแหน่งยังไม่ยืนยัน ทุกจุดเป็นจุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า': 'Most listings have no point yet. A filled dot is a point the research register has selected; a hollow ring is a point it records and has not checked, so it reads “position not verified”. Every point is a reference point of the place, not an entrance.',
+    'รายการส่วนใหญ่ยังไม่มีจุด จุดทึบคือจุดที่ทะเบียนวิจัยเลือกแล้ว วงกลวงคือจุดที่ยังไม่มีใครตรวจ ทั้งจุดที่ทะเบียนวิจัยบันทึกไว้ และจุดของสถานที่ชื่อเดียวกันบนแผนที่ OpenStreetMap ที่พบจากชื่อและพื้นที่ จึงเขียนว่าตำแหน่งยังไม่ยืนยัน ทุกจุดเป็นจุดอ้างอิงของสถานที่ ไม่ใช่ทางเข้า':
+      'Most listings have no point yet. A filled dot is a point the research register has selected; a hollow ring is a point nobody has checked — one the register records, or a place of the same name on OpenStreetMap found by a name and an area — so it reads “position not verified”. Every point is a reference point of the place, not an entrance.',
+    'บริเวณและอาคาร': 'Grounds and buildings',
+    'เมื่อเปิดรายการที่มีจุด แผนที่แสดงอาคารที่จุดตั้งอยู่ หรืออาคารที่ใกล้ที่สุดในระยะ 25 เมตร ถ้าไม่พบจะบอกไว้ รายการที่แผนที่ OpenStreetMap มีขอบเขตบริเวณ จะแสดงเส้นขอบเขต ขนาดเป็นไร่และตารางเมตร และอาคารในบริเวณนั้น ขนาดเป็นบริบทจากแผนที่ ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์ และไม่ใช่การจัดลำดับความสำคัญ':
+      'When a listing with a point is opened, the map shows the building the point stands in, or the nearest one within 25 metres; when it finds none, it says so. Where OpenStreetMap maps the grounds of the place, the page draws the outline, gives its size in rai and square metres, and lights the buildings inside it. A size is context from a map: not the area of a title deed, and not a ranking of importance.',
     'ทุกรายการบอกว่าผ่านเกณฑ์นับหรือรอตรวจ กรองได้จากตัวกรองสถานะ หรือกดแถบในหัวข้อสถานะตามทะเบียนวิจัย': 'Every listing says whether it passes the count rule or waits for a check. Filter by status, or press a bar under “Status in the research register”.',
     'กราฟและตาราง': 'Charts and table',
     'เปิดกราฟเพื่อเทียบพื้นที่ย่อยตามจำนวนรายการและกลุ่มศาสนสถาน กดปุ่มรายการเพื่อเปิดตาราง': 'Open the charts to compare smaller areas by number of listings and by group. Press “Listings” to open the table.',
@@ -245,10 +278,15 @@ export default {
     [/^รายการใน(.+)$/, (m, t) => `listings in ${t.name(m[1])}`],
     [/^เปรียบเทียบใน(.+)$/, (m, t) => `Compare within ${t.name(m[1])}`],
     [/^ของยอดรายการอยู่ใน(?: ([\d,]+) )?(จังหวัด|อำเภอ|เขต)นี้$/, m => (m[1] ? `of the area total is in these ${m[1]} ${NOUN[m[2]][1]}` : `of the area total is in this ${NOUN[m[2]][0]}`)],
-    [/^ไม่มี(จังหวัด|อำเภอ|เขต|พื้นที่)ที่มีรายการในตัวกรองนี้$/, m => `No ${NOUN[m[1]][0]} holds a listing under these filters`],
-    [/^(จังหวัด|อำเภอ|เขต|พื้นที่)ที่ไม่พบรายการในตัวกรองนี้$/, m => `${NOUN[m[1]][1][0].toUpperCase()}${NOUN[m[1]][1].slice(1)} with no listing under these filters`],
-    [/^([\d,]+) (จังหวัด|อำเภอ|เขต|พื้นที่|ช่อง)$/, m => `${m[1]} ${many(m[1], m[2])}`],
+    [/^ไม่มี(จังหวัด|อำเภอ|เขต|ตำบล|แขวง|พื้นที่)ที่มีรายการในตัวกรองนี้$/, m => `No ${NOUN[m[1]][0]} holds a listing under these filters`],
+    [/^(จังหวัด|อำเภอ|เขต|ตำบล|แขวง|พื้นที่)ที่ไม่พบรายการในตัวกรองนี้$/, m => `${NOUN[m[1]][1][0].toUpperCase()}${NOUN[m[1]][1].slice(1)} with no listing under these filters`],
+    [/^([\d,]+) (จังหวัด|อำเภอ|เขต|ตำบล|แขวง|พื้นที่|ช่อง)$/, m => `${m[1]} ${many(m[1], m[2])}`],
     [/^ขั้นสี ([\d,]+)\/([\d,]+)$/, 'Step $1 of $2'],
+    // 0.2.0: the subdistricts of a district
+    [/^กำลังโหลดขอบเขต(?:ตำบล|แขวง)…$/, 'Loading the subdistrict outlines…'],
+    [/^โหลดขอบเขต(?:ตำบล|แขวง)ไม่สำเร็จ รายการยังนับอยู่ที่ระดับนี้$/, 'The subdistrict outlines did not load; the listings stay counted at this level'],
+    [/^รายการอยู่ใน(ตำบล|แขวง)ตามจุดบนแผนที่ ถ้าไม่มีจุด ใช้ชื่อ\1ที่ทะเบียนวิจัยระบุเมื่อตรงกับชื่อทางการเท่านั้น$/, 'A listing stands in the subdistrict of its point on the map; without a point, in the subdistrict the research register names, only when that is exactly an official name'],
+    [/^(ตำบล|แขวง)ที่ยังไม่พบรายการ ขณะที่บางรายการยังระบุ\1ไม่ได้$/, 'Subdistricts with no listing found yet, while some listings of the district stand in no subdistrict'],
     [/^ไล่สี (\d+) ขั้นของ LDS ตามลำดับค่า: (.+)$/, (m, t) => { const rest = t.text(m[2]); return rest == null ? null : `LDS ramp of ${m[1]} steps, by rank: ${rest}`; }],
     [/^(น้อยสุด|ค่ากลาง|มากสุด|ทุกพื้นที่) ([\d,]+(?:–[\d,]+)?)( รายการ)?$/, m => `${{'น้อยสุด': 'lowest', 'ค่ากลาง': 'median', 'มากสุด': 'highest', 'ทุกพื้นที่': 'every area'}[m[1]]} ${m[2]}${m[3] ? ' listings' : ''}`],
   ],

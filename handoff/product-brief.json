@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.1.2",
+  "productVersion": "0.2.0",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261225-r3",
+  "releaseTag": "20261225-r4",
   "delivery": {
-    "cacheTag": "?v=20261225-r3"
+    "cacheTag": "?v=20261225-r4"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -35,11 +35,16 @@
       "version": "0.1.2",
       "date": "2026-12-25",
       "note": "citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it"
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-25",
+      "note": "more places on the map, each labelled by how its point was found: a listing without a point takes the point of the place of the same name on OpenStreetMap, as a position not verified; an opened listing shows its grounds and its buildings, seen from above; the page goes down to the subdistrict; counting is unchanged; citymeter-shell 0.8.0"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.7.8"
+    "version": "0.8.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",
@@ -139,18 +144,89 @@
       "districtFromTheRegisterColumn": 48978,
       "districtReadFromTheSourceAddress": 3807,
       "points": {
-        "drawn": 1801,
+        "drawn": 6486,
         "selectedByTheRegister": 329,
-        "positionNotVerified": 1472,
+        "positionNotVerified": 6157,
+        "recordedByTheRegisterNotChecked": 1472,
+        "foundByNameNotChecked": 4685,
+        "drawnInRelease012": 1801,
         "byKind": {
+          "osm_same_name_wider": 307,
           "osm_named_place_area_reference": 183,
+          "osm_same_name_in_subdistrict": 4378,
           "osm_candidate_area_reference": 1342,
           "citymeter_production_place_of_worship": 5,
           "osm_candidate_building_reference": 130,
           "osm_named_place_node": 141
-        }
+        },
+        "largestChangesByProvince": [
+          {
+            "code": "50",
+            "name": "เชียงใหม่",
+            "before": 10,
+            "after": 617
+          },
+          {
+            "code": "62",
+            "name": "กำแพงเพชร",
+            "before": 144,
+            "after": 443
+          },
+          {
+            "code": "57",
+            "name": "เชียงราย",
+            "before": 1,
+            "after": 234
+          },
+          {
+            "code": "64",
+            "name": "สุโขทัย",
+            "before": 2,
+            "after": 213
+          },
+          {
+            "code": "52",
+            "name": "ลำปาง",
+            "before": 7,
+            "after": 209
+          },
+          {
+            "code": "10",
+            "name": "กรุงเทพมหานคร",
+            "before": 289,
+            "after": 482
+          },
+          {
+            "code": "51",
+            "name": "ลำพูน",
+            "before": 1,
+            "after": 149
+          },
+          {
+            "code": "40",
+            "name": "ขอนแก่น",
+            "before": 44,
+            "after": 176
+          },
+          {
+            "code": "30",
+            "name": "นครราชสีมา",
+            "before": 1,
+            "after": 104
+          },
+          {
+            "code": "34",
+            "name": "อุบลราชธานี",
+            "before": 0,
+            "after": 99
+          }
+        ]
       },
-      "withheld": 0
+      "withheld": 0,
+      "withGrounds": 3385,
+      "subdistrictsWithAListing": 7182,
+      "inASubdistrict": 48347,
+      "inNoSubdistrict": 4698
     },
     "rights": {
       "asTheRegisterRecords": {
@@ -173,7 +249,7 @@
       "shownAtTheOwnersRequest": "every listing is shown whatever its source register; this is not a licence grant by any source"
     },
     "files": {
-      "data/places.json": "319e0e184f8da5e23e84007d7df78d56eba1dc435dd9d1bc3f3ef05e5c63b69f",
+      "data/places.json": "780ae774d52c6505432c0f6d8003262048bf4926dff7244f57d6518d7bde2243",
       "data/areas.json": "4bd6354133f2500c9421a7a28ccbc535d25943a74c01685225c5e738d1632d9f",
       "data/geo/provinces.json": "e5c9f5432a20cd02a97bdbec0be4790b61c2bba08cb996dac42c06553c90911f"
     },
@@ -181,6 +257,84 @@
       "count": 78,
       "path": "data/p/<code>.json",
       "hashes": "data/build-report.json files"
+    },
+    "namePoints": {
+      "tab": "25_OSM_NAME_POINTS",
+      "workbookSha256": "aad41c1cac98975a7f68056457fda6ed276ec02ebf91061c56c0c6aac72161a3",
+      "rows": 6546,
+      "osmDataDate": "2026-12-24",
+      "licence": "© OpenStreetMap contributors (ODbL 1.0)",
+      "checkStatus": "not_checked_place_by_place",
+      "rowsThatKeepTheirPoint": 1799,
+      "drawn": 4685,
+      "notDrawn": {
+        "notMarkedForTheWeb": 60,
+        "religionTagNamesAnother": 2
+      },
+      "agreementWithPointsTheRowsKeep": {
+        "rows": 1799,
+        "medianM": 0.0,
+        "maxM": 222.0,
+        "within100M": 1792,
+        "within500M": 1799,
+        "shareWithin100M": 0.9961,
+        "shareWithin500M": 1.0
+      },
+      "sampleCheck": {
+        "rows": 60,
+        "checkedOn": "2026-12-25",
+        "same_place": 1,
+        "name_in_area": 59,
+        "wrong_place": 0,
+        "undecided": 0,
+        "reading": "The sample supports the name and the area of a match, not its position."
+      },
+      "note": "found by a name and an area by the research register; nobody has checked these positions place by place, and the page never calls one verified"
+    },
+    "grounds": {
+      "outlinesSha256": "0b0dd8f07bb6ff15d49f5c93807f55293d686cb9e884f8deea7e869163367f0b",
+      "rowsNamingGrounds": 3409,
+      "published": 3385,
+      "notPublished": {
+        "match:notMarkedForTheWeb": 23,
+        "smallerThanABuilding": 1
+      },
+      "licence": "© OpenStreetMap contributors (ODbL 1.0)",
+      "files": {
+        "count": 9,
+        "path": "data/geo/grounds-<first digit of the province code>.json",
+        "bytes": 937600,
+        "largestBytes": 256234,
+        "limitBytes": 400000,
+        "hashes": "data/build-report.json files"
+      },
+      "sqm": {
+        "smallest": 248,
+        "median": 19078,
+        "largest": 3947682,
+        "under1600": 19
+      },
+      "note": "the size of a shape OpenStreetMap maps, said in rai and square metres: not the area of a title deed, never a ranking, never a capacity"
+    },
+    "subdistricts": {
+      "outlines": "CityMETER · Administrative Area, data/subdistricts",
+      "commit": "6319ec30690cca9e3abbf0312f7c625cc106ef93",
+      "official": 7436,
+      "withAListing": 7182,
+      "listingsInASubdistrict": 48347,
+      "byPoint": 6473,
+      "byExactName": 41874,
+      "listingsInNoSubdistrict": 4698,
+      "whyNot": {
+        "pointInAnotherDistrict": 10,
+        "pointOutsideEveryOutline": 1,
+        "pointButDistrictLabelIsNoOfficialName": 2,
+        "noPointNoSubdistrictText": 3918,
+        "noPointTextIsNoOfficialName": 509,
+        "noPointNoDistrict": 221,
+        "noProvince": 37
+      },
+      "rule": "a listing with a drawn point stands in the subdistrict its point is in; a listing without one only when the register’s subdistrict text is exactly an official subdistrict name of its own district; never a near spelling"
     }
   },
   "firstFinding": {
@@ -267,6 +421,30 @@
     {
       "id": "I9",
       "rule": "No headline, finding or description reads as a count of the country’s places of worship; no listing is called open, verified or official."
+    },
+    {
+      "id": "I10",
+      "rule": "Counting is what release 0.1.2 counted: a point only places a listing on the map and in a subdistrict; it never changes what is shown, counted, an area total, a status or the first finding."
+    },
+    {
+      "id": "I11",
+      "rule": "A listing with a point keeps it. A point found under the same name on OpenStreetMap is a class of its own, drawn with the cue “position not verified”, with how it was found in the words of its area; it is never called verified, checked or confirmed."
+    },
+    {
+      "id": "I12",
+      "rule": "Grounds are outlines from OpenStreetMap in files of their own with the line “© OpenStreetMap contributors (ODbL 1.0)”, at most 400,000 bytes a file; drawn as lines only; a size is said with the words that it is not the area of a title deed, and nothing is ordered by it."
+    },
+    {
+      "id": "I13",
+      "rule": "The building of an open listing comes from the shared finder, never from a name: the buildings in its grounds, else the building at its point, else the nearest within 25 m with the shared words, else none, said plainly."
+    },
+    {
+      "id": "I14",
+      "rule": "An opened listing is seen from above: the shared camera’s model preset (pitch 60°, bearing 28°, field of view 14°), fitted to its grounds with a margin, else to the building at its pin at zoom 16.5 at most; never the eye-level view; its own buildings are opaque."
+    },
+    {
+      "id": "I15",
+      "rule": "A listing stands in a subdistrict by its drawn point, else by a subdistrict text that is exactly an official name of its own district; what cannot be placed stays counted one level up, named in one line with its number; a point never moves a listing to another district than the register states."
     }
   ],
   "notInThisRelease": {

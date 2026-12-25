@@ -1,8 +1,9 @@
 /**
  * Lazy data for one province (data/p/<code>.json, built by scripts/build-data.py): the district outlines and the
  * detail of the province's listings — the subdistrict and the district label as the research register states them,
- * the listing's own source link, the link and the date of its reference point, and a listing the register says it
- * may repeat. data/p/00.json holds the detail of the listings without a province. Each file is fetched once and
+ * the listing's own source link, the link and the date of its reference point, a listing the register says it
+ * may repeat, and (0.2.0) the official code of the subdistrict the listing stands in with how it came to stand
+ * there (`sub`, `subBy`: js/subdistricts.js). data/p/00.json holds the detail of the listings without a province. Each file is fetched once and
  * cached; a failed fetch is retried on the next request and never blocks the rest of the page.
  */
 import {NO_PROVINCE_FILE} from './model.js';
@@ -22,7 +23,7 @@ export async function fetchJSON(resource, {timeout = 15000} = {}) {
   finally { clearTimeout(timer); }
 }
 
-/** One province file as {districts: Map(code → Feature), detail: Map(key → {subdistrict, districtLabel, url, pointRef, pointReadOn, sameAs})}. Pure. */
+/** One province file as {districts: Map(code → Feature), detail: Map(key → {subdistrict, districtLabel, url, pointRef, pointReadOn, sameAs, sub, subBy})}. Pure. */
 export function readProvinceFile(json) {
   const districts = new Map();
   for (const f of json?.districts || []) if (f?.properties?.k && f.geometry) districts.set(f.properties.k, f);

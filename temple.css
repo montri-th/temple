@@ -64,6 +64,11 @@
 
 /* ---------- legend additions ---------- */
 .legend-context { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); margin-right: 6px; vertical-align: 1px; }
+/* 0.2.0 — “not known yet” for a subdistrict (EVID-05: the 135° hatch the map draws, js/shell/subareas.js), and the outline of
+   a place's grounds: a line, never a filled colour. The grounds mark shows from the zoom where the outlines are drawn. */
+.legend-step .legend-unknown { background: repeating-linear-gradient(135deg, var(--data-no-data) 0 3px, var(--border-emphasis) 3px 4.5px); }
+.legend-grounds { display: inline-block; width: 15px; height: 11px; border: 1.5px solid var(--border-emphasis); border-radius: 2px; box-sizing: border-box; transform: skewX(-12deg); }
+.map-panel:not(.is-grounds-zoom) .legend-grounds-item { display: none; }
 #category-key > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; }
 #category-items > span { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -131,3 +136,15 @@
 /* The table of listings never grows past the top of the map when the comparison tray is open under it. */
 .results { max-height: min(72%, calc(100% - var(--bottom-panel-height) - 8px)); }
 @media (max-width: 760px) { .results { max-height: min(75%, calc(100% - var(--bottom-panel-height) - 8px)); } }
+
+/* ---------- 0.2.0: points found by a name, grounds, buildings, subdistricts ---------- */
+/* The line under the tiles that says what the points are: two links that filter the page. */
+.points-note { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.points-note .link-button { text-align: start; font-size: 12px; line-height: 1.5; }
+/* The subdistricts of a district (the shared list, subareas.css) and its rule in one line. */
+.subarea-section { display: grid; gap: 8px; }
+.subarea-section > .hint { margin: 0; }
+.detail-head .subarea-head { margin-top: 4px; }
+/* The size of the grounds and the building line of a listing. */
+.facts #place-grounds .pair { display: inline-flex; flex-wrap: wrap; gap: 0 6px; font-weight: 600; }
+.facts #place-building { overflow-wrap: anywhere; }

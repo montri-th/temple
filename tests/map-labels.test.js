@@ -34,7 +34,8 @@ test('a search that leaves one listing: one label, no label at zero — and the 
   const scale = buildScale(provinces.map(c => c.count), {metric: 'count'});
   assert.equal(scale.zeroCount, 76);
   assert.equal(classify(0, scale).state, 'measured_zero');
-  assert.match(app, /c\.classes\.zeroCount \? `<span class="legend-step"[\s\S]{0,160}?<i class="legend-zero"/, 'the key draws the zero swatch from the same scale');
+  assert.match(app, /const classes = sub \? sub\.classes : c\?\.classes;/, 'the key reads the scale of the level on view');
+  assert.match(app, /!classes\.zeroCount \? ''[\s\S]{0,700}?<i class="legend-zero"/, 'the key draws the zero swatch from the same scale');
   assert.match(app, /zero: item\?\.state === 'measured_zero'/, 'the map keeps the zero colour of an area');
   assert.match(app, /return labelledAreas\(c\.items\)\.map\(/, 'the labels of the map come from this rule');
 });
