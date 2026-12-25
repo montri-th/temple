@@ -1,4 +1,6 @@
-# Verification record — release 0.2.1 (2026-12-25)
+# Verification record — release 0.2.2 (2026-12-25)
+
+**Release 0.2.2 (2026-12-25, cache tag `20261225-r6`):** citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.1 follows.
 
 **Release 0.2.1 (2026-12-25, cache tag `20261225-r5`):** citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.0 follows.
 

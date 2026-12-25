@@ -10,6 +10,8 @@ Release 0.2.0 (2026-12-25): more places on the map, each labelled by how its poi
 
 Release 0.2.1 (2026-12-25): citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living.
 
+Release 0.2.2 (2026-12-25): citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living.
+
 This repository is the “many points” kind of the CityMETER demo family: the code of CityMETER · Grocery 0.5.2 (montri-th/grocery @ e83e5eb) carried to places of worship with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. What belongs to this dataset is `scripts/build-data.py`, `data/`, `js/model.js`, `js/hierarchy.js`, `js/profile-model.js`, `js/chart-model.js`, `js/panel.js`, `js/places-layer.js`, `js/pins.js`, `js/grounds.js`, `js/subdistricts.js`, `js/lang-en.js`, `temple.css` and the documents.
 
 ## The rule of this release
@@ -83,3 +85,4 @@ At the owner's request the page shows more of what the register holds — a poin
 - Since release 0.1.2 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.
 - Since release 0.2.0 (citymeter-shell 0.8.0, 2026-12-25) the page uses the shell's subdistricts (`js/shell/subareas.js`, `subareas.css`) and its building finder for places that are no shops (`js/shell/venue-campus.js` `installPlaceBuildings` with `locateSites: false`). This page still draws no mall campus.
 - Since release 0.2.1 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
+- Since release 0.2.2 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
