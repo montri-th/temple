@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.2",
+  "productVersion": "0.2.3",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261225-r6",
+  "releaseTag": "20261225-r7",
   "delivery": {
-    "cacheTag": "?v=20261225-r6"
+    "cacheTag": "?v=20261225-r7"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -50,11 +50,16 @@
       "version": "0.2.2",
       "date": "2026-12-25",
       "note": "citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living"
+    },
+    {
+      "version": "0.2.3",
+      "date": "2026-12-25",
+      "note": "citymeter-shell 0.9.0: the 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have; the basemap's flat building footprints lie beneath the data colours, no longer above them; `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.8.2"
+    "version": "0.9.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",
