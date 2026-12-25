@@ -54,10 +54,11 @@ import {presetFor, applyPreset, fitPitched} from './camera.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText} from './breadcrumb.js';
 import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {createSubareaStore, installSubareaLayers, registerSubareaNames, provinceOfCode, areaName, areaBounds, areaPoints, boundaryText, subareaListHtml, subareaHead} from './shell/subareas.js';
-import {installPlaceBuildings, PLACE_GROUND_LAYER} from './shell/venue-campus.js';
+import {installPlaceBuildings} from './shell/venue-campus.js';
 import {contextDoc, contextFile, trendAt, trendBlocks, trendSource, validTrend} from './trend-view.js';
-import {mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
+import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {LOOK} from './look.js';
 import {fetchJSON, ensureProvinceGeo, provinceGeoNow, detailNow} from './geo-store.js';
 
 const $ = id => document.getElementById(id);
@@ -959,9 +960,16 @@ function roofOf(r) {
   const s = state.buildings.stateOf(r.key);
   return s?.how === 'inside' ? state.buildings.anchorOf(r.key) : null;
 }
+/** The ring round the open listing's point lies on the ground: not drawn while its marker stands on the roof. */
+function syncRing() {
+  const open = state.panel.mode === 'place' ? rowByKey(state.panel.id) : null;
+  state.places?.select(open && hasPoint(open) && !roofOf(open) ? open.key : '');
+}
 /** The finder found, lost or finished a building: the line of the panel and the marker follow. */
 function onBuildings() {
   syncPlaceLines();
+  syncRing();
+  updateMassing();
   state.pins?.layout();
   refitToBuilding();
 }
@@ -987,7 +995,6 @@ function updateMapLayers() {
   if (state.placesDirty) { state.places?.update(state.filtered); state.placesDirty = false; }
   state.places?.setFocus(state.focus);
   const open = state.panel.mode === 'place' ? rowByKey(state.panel.id) : null;
-  state.places?.select(open && hasPoint(open) ? open.key : '');
   state.areas?.update(areaLayerModel());
   // The subdistricts of the open district: filled by their area totals; with a subdistrict open only that one keeps
   // its colour; with a listing open only the outlines stay, so its building and its grounds read.
@@ -1000,16 +1007,31 @@ function updateMapLayers() {
   // The open listing's building: the one its point stands in, the nearest within reach, or the buildings of its
   // grounds; `none` is said plainly in the panel. The finder leaves the listing's own point where it is.
   state.buildings?.update({places: openPlaceForBuildings()});
+  syncRing();
   updateGrounds();
   syncPlaceLines();
-  // City massing is context around the open listing's point; nothing here says a listing occupies a building.
-  const anchors = open && hasPoint(open) ? [[open.lon, open.lat]] : [];
-  state.massing?.update({regions: [], hosts: [], anchors, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+  updateMassing();
+}
+/**
+ * The grey buildings: context, nothing here says a listing occupies one. The neighbours of an opened listing, its grounds
+ * included, are solid and rounded like its own buildings (js/look.js), which are left out of them.
+ */
+function updateMassing() {
+  if (!state.massing || !state.map) return;
+  const open = state.panel.mode === 'place' ? rowByKey(state.panel.id) : null, at = open && hasPoint(open) ? [[open.lon, open.lat]] : [], [w, s, e, n] = (at.length && openGrounds()?.bbox) || [];
+  const round = LOOK.around(Number.isFinite(w) ? [...at, [w, s], [e, n]] : at);
+  // Seen from above: what hides the grounds, or the building of a listing without them, is see-through (js/massing.js hidersOf).
+  const grounds = at.length ? openGrounds() : null, seen = grounds ? grounds.rings.map(polygon => ({ring: polygon[0], height: 0, own: true}))
+    : at.length ? (state.buildings?.features() || []).map(f => ({ring: f.geometry.coordinates[0], height: f.properties.display_height_m})) : [];
+  state.massing.setScene(seen.length && state.view3d ? 'ground' : 'default', seen);
+  state.massing.update({regions: round ? [round] : [], hosts: round ? state.buildings?.rings() || [] : [], anchors: at, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
 }
 
 function installMapLayers() {
   const map = state.map;
   state.loaded = true;
+  // MapLibre 5.6.2 can throw in its tile cover when a pitched camera zooms out through 13–14 (js/shell/maplibre-guard.js).
+  guardRetainedTiles(map, maplibregl.getVersion?.());
   const palette = basemapPalette(theme());
   // Points first: their click handler must win over the area under a dot.
   state.places = installPlacesLayer(map, {onSelect: key => selectPlace(key, {fly: false, showPopup: true, fromPin: true})});
@@ -1019,13 +1041,14 @@ function installMapLayers() {
     accept: event => !event.originalEvent?.__citymeterHandled,
     onPick: (code, event) => { if (event?.originalEvent) event.originalEvent.__citymeterHandled = true; selectSub(code, {fromMap: true}); }});
   // The open listing's building in the map's active colour (js/shell/venue-campus.js). No mall sites are read: a
-  // place of worship beside a mall is not the mall. Installed before the grey massing, which goes under it.
-  state.buildings = installPlaceBuildings(map, {fetchJSON, beforeId: MASSING_BEFORE, locateSites: false, onChange: onBuildings,
+  // place of worship beside a mall is not the mall. Drawn before the grey buildings: a see-through one writes its depth, so
+  // what is drawn after it and stands behind it would be lost (js/shell/scene.js).
+  state.buildings = installPlaceBuildings(map, {fetchJSON, beforeId: MASSING_BEFORE, scene: LOOK, locateSites: false, onChange: onBuildings,
     onError: e => console.warn('Buildings unavailable', e?.message || e),
     colors: () => ({fill: cssVar('--map-active-layer'), near: cssVar('--map-selected-stroke')})});
   state.groundsLayer = installGroundsLayer(map, {beforeId: PLACE_LAYERS.context});
   state.massing = installMassing(map, {
-    beforeId: map.getLayer(PLACE_GROUND_LAYER) ? PLACE_GROUND_LAYER : MASSING_BEFORE, colors: {quiet: palette.massingQuiet, focus: palette.massingFocus, ground: palette.ground},
+    beforeId: MASSING_BEFORE, colors: {quiet: palette.massingQuiet, focus: palette.massingFocus, ground: palette.ground},
     tileUrl: t => (state.tileTemplate ? state.tileTemplate.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y) : ''),
     onResult: result => { $('map-status').dataset.massing = `${result.features || 0}`; },
   });

@@ -360,7 +360,7 @@ test('C · the buildings of a place with grounds are the ones standing in the ou
 
 test('C · the page wires the shared building finder for places that are no shops, and draws the grounds as lines only', () => {
   const app = readText('js/app.js'), module = readText('js/grounds.js');
-  assert.match(app, /installPlaceBuildings\(map, \{fetchJSON, beforeId: MASSING_BEFORE, locateSites: false, onChange: onBuildings,/, 'no mall sites: a place of worship beside a mall is not the mall');
+  assert.match(app, /installPlaceBuildings\(map, \{fetchJSON, beforeId: MASSING_BEFORE, scene: LOOK,[^}]*? locateSites: false, onChange: onBuildings,/, 'no mall sites: a place of worship beside a mall is not the mall');
   assert.match(app, /\{\.\.\.place, reachM: 0, \.\.\.\(state\.groundsPoints\.length \? \{points: state\.groundsPoints, how: 'grounds'\} : \{\}\)\}/, 'with grounds: the buildings in them, and no nearest building guessed');
   assert.match(app, /if \(!grounds\) return \[place\];/, 'without grounds: the building at the point, else the nearest within the shared reach, else none');
   assert.match(app, /state\.buildings\?\.dispose\(\); state\.buildings = null;/);
@@ -447,7 +447,7 @@ test('C · an opened listing is seen from above: the family camera’s model pre
   assert.doesNotMatch(app, /'eye'|twoPoint: true|fitBuilding\(|framePoint\(/, 'no eye-level view and no other camera for a listing');
   // the building the page colours as the listing's own is opaque: the shared layer's paint, which the page never changes
   const shell = readText('js/shell/venue-campus.js'), layer = shell.slice(shell.indexOf('if (layer) map.addLayer({id: PLACE_LAYER,'), shell.indexOf('/* the tiles */'));
-  assert.match(layer, /'fill-extrusion-opacity': 1,/);
+  assert.match(layer, /'fill-extrusion-opacity': scene \? scene\.place\.opacity : 1,/, 'the opacity of the family (js/look.js): 1');
   for (const f of ['js/app.js', 'js/grounds.js', 'js/massing.js']) assert.doesNotMatch(readText(f), /PLACE_LAYER, 'fill-extrusion-opacity'|0\.92/, `${f}: no other opacity for the listing’s own building`);
 });
 

@@ -1,4 +1,6 @@
-# Verification record — release 0.2.2 (2026-12-25)
+# Verification record — release 0.2.3 (2026-12-25)
+
+**Release 0.2.3 (2026-12-25, cache tag `20261225-r7`):** citymeter-shell 0.9.0: the 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have; the basemap's flat building footprints lie beneath the data colours, no longer above them; `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet. The whole test suite passes on this release. The data files are those of release 0.2.2; everything below was recorded for that release unless it says otherwise.
 
 **Release 0.2.2 (2026-12-25, cache tag `20261225-r6`):** citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.1 follows.
 

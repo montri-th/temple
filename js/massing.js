@@ -22,7 +22,8 @@
  * present, otherwise the schema's default). They are context, never a claim.
  */
 import {parseVectorTile, tileToLonLat, lonLatToTileUnits, tilesForBBox, metresPerTileUnit} from './mvt.js';
-import {clipRingToBox, offsetRing, roundRing, isClockwise, ringsIntersect, cleanRing, signedArea} from './geometry.js';
+import {clipRingToBox, offsetRing, roundRing, isClockwise, ringsIntersect, cleanRing, signedArea, pointInRing, ringBBox} from './geometry.js';
+import {LOOK} from './look.js';
 
 export const CITY_LAYER = 'city-massing';
 export const FOCUS_SOURCE = 'focus-massing';
@@ -32,12 +33,11 @@ export const OCCLUDER_LAYER = 'focus-massing-occluding';
 /**
  * Scene opacities. `eye` is the venue-level two-point view of CityMETER Luxury
  * Brands (the surroundings go very quiet and anything that would hide the venue
- * becomes see-through). This page stays on `default`.
+ * becomes see-through). `ground` is an opened ground or market seen from above: its
+ * neighbours stay solid, only the ones that hide it are see-through (hidersOf).
  */
-export const SCENE = Object.freeze({
-  default: {city: 0.22, focus: 1, occluder: 0.18},
-  eye: {city: 0.16, focus: 0.62, occluder: 0.14},
-});
+const tiers = ({city, focus, between}) => ({city, focus, occluder: between});
+export const SCENE = Object.freeze({default: tiers(LOOK.greys.rest), eye: tiers(LOOK.greys.open), ground: tiers(LOOK.greys.rest)});
 /**
  * Distance fade of the city tier (owner decision 2026-10-22: buildings outside
  * the focus are almost transparent and fade out with distance). MapLibre has no
@@ -45,20 +45,17 @@ export const SCENE = Object.freeze({
  * anchor (area centroid) is written to feature-state once; the colour then
  * interpolates from the quiet tone to the ground tone (= invisible).
  */
-export const FADE_NEAR_M = 500;
-export const FADE_FAR_M = 2200;
-export const TILE_ZOOM = 14;
-export const MAX_TILES = 9;
-export const HEIGHT_LIFT_M = 0.35;
+export const FADE_NEAR_M = LOOK.fadeM.near;
+export const FADE_FAR_M = LOOK.fadeM.far;
+export const TILE_ZOOM = LOOK.tiles.zoom;
+export const MAX_TILES = LOOK.tiles.max;
+export const HEIGHT_LIFT_M = LOOK.liftM;
 
 /** Display radius (m) for corner rounding at a map zoom: ~4 px, kept within 3–12 m. */
-export function roundingRadiusM(zoom, latitude = 13.75) {
-  const metresPerPixel = (156543.03392 * Math.cos((latitude * Math.PI) / 180)) / 2 ** zoom;
-  return Math.min(12, Math.max(3, 4 * metresPerPixel));
-}
+export const roundingRadiusM = (zoom, latitude = 13.75) => LOOK.cornerM(zoom, latitude);
 
 /** Outward offset (m) that keeps a fillet of radius r enclosing the original (see geometry.roundRing). */
-export const encloseOffsetM = r => Math.max(1, r / 2.5);
+export const encloseOffsetM = r => LOOK.offsetM(r);
 
 function bboxOfRings(rings) {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
@@ -104,6 +101,7 @@ export function shapeTile(tile, layer, {regions = [], hosts = [], radiusM, offse
     for (const poly of polygons) {
       const outer = clipRingToBox(poly.outer, box);
       if (!outer) continue;
+      if (Math.abs(signedArea(poly.outer)) * mpu * mpu < LOOK.tiles.minAreaM2) continue;      // a shrine, a kiosk: rounded, it would be a blob
       const inFocus = regionRings.some(region => ringsIntersect(outer, region));
       if (!inFocus) continue;
       if (hostRings.some(host => ringsIntersect(outer, host))) { if (f.id != null) hiddenIds.add(f.id); dropped++; continue; }
@@ -129,6 +127,72 @@ export function tilesForRegions(regions, z = TILE_ZOOM, max = MAX_TILES) {
   return {tiles: tiles.slice(0, max), truncated: tiles.length > max, total: tiles.length};
 }
 
+/* ---------- a ground or a market seen from above: which buildings hide it ---------- */
+
+const RAD = Math.PI / 180;
+/**
+ * How much of what is looked at a building may hide before it is drawn see-through: hardly anything when it is taller than
+ * `tallM`; a low house at the edge stays a solid neighbour unless it hides a good part; a building that stands in the outline
+ * of the ground belongs to it, unless the ground lies on its roof.
+ */
+export const HIDES = LOOK.open.hides;
+
+/** Where the camera of a pitched view stands over flat ground, {at: [lon, lat], heightM}: behind the centre of the view, as far as its field of view asks. */
+export function eyeOf(map) {
+  const {lng, lat} = map.getCenter(), pitch = map.getPitch() * RAD, bearing = map.getBearing() * RAD;
+  const metresPerPixel = (78271.51696 * Math.cos(lat * RAD)) / 2 ** map.getZoom();
+  const away = (map.getContainer().clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * RAD) / 2)) * metresPerPixel, back = away * Math.sin(pitch);
+  return {at: [lng - (back * Math.sin(bearing)) / (111320 * Math.cos(lat * RAD)), lat - (back * Math.cos(bearing)) / 110574], heightM: away * Math.cos(pitch)};
+}
+
+/**
+ * The buildings that hide what is looked at from above, as their ids: sight lines from the eye to it pass through them.
+ * `subject`: [{ring, height, own}] in lon/lat (height 0: open ground; a lit building is looked at by its roof; `own`: the
+ * outline of a ground, whose buildings belong to it); `buildings`: [{id, ring, height}]; `eye`: eyeOf(map). A building
+ * mapped in parts that stand on one another is see-through as a whole. Pure.
+ */
+export function hidersOf(subject, buildings, eye, {samples = 600} = {}) {
+  const ky = 110574, kx = 111320 * Math.cos(eye.at[1] * RAD), all = subject.flatMap(t => t.ring);
+  if (!all.length) return [];
+  // The ground as the eye sees it: v metres ahead of it towards the subject, u metres to the side. A sight line is u = s · v.
+  const mean = all.reduce((m, [x, y]) => [m[0] + ((x - eye.at[0]) * kx) / all.length, m[1] + ((y - eye.at[1]) * ky) / all.length], [0, 0]);
+  const away = Math.hypot(...mean), fx = mean[0] / away, fy = mean[1] / away;
+  const seen = ([lon, lat]) => { const x = (lon - eye.at[0]) * kx, y = (lat - eye.at[1]) * ky; return [x * fy - y * fx, x * fx + y * fy]; };
+  const parts = subject.map(t => ({ring: t.ring.map(seen), z: t.height || 0, own: Boolean(t.own)})), points = [];
+  const step = Math.sqrt(parts.reduce((sum, p) => sum + Math.abs(signedArea(p.ring)), 0) / samples);
+  if (!(step > 0)) return [];
+  for (const {ring, z} of parts) {
+    const b = ringBBox(ring);
+    for (let u = b.minX + step / 2; u < b.maxX; u += step) for (let v = b.minY + step / 2; v < b.maxY; v += step) if (v > 1 && pointInRing([u, v], ring)) points.push({s: u / v, v, z});
+  }
+  const drawn = [], hiders = new Set();
+  for (const b of buildings) {
+    const ring = b.ring.map(seen), mid = [0, 0];
+    let from = Infinity, to = -Infinity, near = Infinity, hidden = 0;
+    for (const [u, v] of ring) { if (v < near) near = v; if (u / v < from) from = u / v; if (u / v > to) to = u / v; mid[0] += u / ring.length; mid[1] += v / ring.length; }
+    if (near <= 1) continue;
+    for (const p of points) {
+      if (p.s < from || p.s > to || p.v < near) continue;
+      // The sight line sinks from the eye to the point: over this footprint it is lowest where it leaves it, or at the point itself.
+      let leaves = 0, inside = false;
+      for (let i = 0; i + 1 < ring.length; i++) {
+        const a = ring[i][0] - p.s * ring[i][1], c = ring[i + 1][0] - p.s * ring[i + 1][1];
+        if (a > 0 === c > 0) continue;
+        const v = ring[i][1] + ((ring[i + 1][1] - ring[i][1]) * a) / (a - c);
+        if (v < p.v) { inside = !inside; if (v > leaves) leaves = v; }
+      }
+      if (inside) leaves = p.v;
+      if (leaves && eye.heightM + ((p.z - eye.heightM) * leaves) / p.v < b.height) hidden++;
+    }
+    const own = parts.some(p => p.own && pointInRing(mid, p.ring)), one = {id: b.id, ring, mid, own};
+    drawn.push(one);
+    if (hidden > points.length * (own ? HIDES.own : b.height > HIDES.tallM ? HIDES.tall : HIDES.low)) hiders.add(one);
+  }
+  // A Set gives what is added while it is walked: a tower on a hiding podium, then what stands on that tower.
+  for (const h of hiders) for (const b of drawn) if (!b.own && !hiders.has(b) && (pointInRing(b.mid, h.ring) || pointInRing(h.mid, b.ring))) hiders.add(b);
+  return [...hiders].map(h => h.id);
+}
+
 /** A turn for input and frames between tiles of one update (Phase 0, 2026-11-11): resolves in a new task. */
 const SLICE_MS = 12;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -149,7 +213,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
   const before = beforeId && map.getLayer(beforeId) ? beforeId : undefined;
   if (map.getSource(sourceId) && !map.getLayer(CITY_LAYER)) {
     map.addLayer({
-      id: CITY_LAYER, type: 'fill-extrusion', source: sourceId, 'source-layer': 'building', minzoom: 13,
+      id: CITY_LAYER, type: 'fill-extrusion', source: sourceId, 'source-layer': 'building', minzoom: LOOK.tiles.quietMinZoom,
       filter: cityFilter(),
       paint: {
         'fill-extrusion-color': cityColor(),
@@ -172,7 +236,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
       'fill-extrusion-opacity': SCENE.default.focus,
       'fill-extrusion-vertical-gradient': true,
     },
-  }, before);
+  }, map.getLayer(CITY_LAYER) ? CITY_LAYER : before);
   map.addLayer({
     id: OCCLUDER_LAYER, type: 'fill-extrusion', source: FOCUS_SOURCE, minzoom: 13,
     filter: ['in', ['id'], ['literal', occluderIds]],
@@ -351,7 +415,8 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
   const overlaps = (a, b) => a && b && a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY;
   /** Focus buildings whose screen box overlaps a target and whose ground is nearer the camera → see-through. */
   function updateOcclusion() {
-    if (scene !== 'eye' || !targets.length || !currentFeatures.length || map.getPitch() < 30) { setOccluders([]); return; }
+    if (scene === 'default' || !targets.length || !currentFeatures.length || map.getPitch() < 30) { setOccluders([]); return; }
+    if (scene === 'ground') { setOccluders(hidersOf(targets, currentFeatures.map(f => ({id: f.id, ring: f.geometry.coordinates[0], height: f.properties.height})), eyeOf(map))); return; }
     const boxes = targets.map(t => screenBox(t.ring, t.height)).filter(Boolean);
     if (!boxes.length) { setOccluders([]); return; }
     const ids = [];
@@ -362,8 +427,8 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
     setOccluders(ids);
   }
   /**
-   * scene: 'default' | 'eye'. targets: [{ring: [[lon,lat]…], height}] — the venue's
-   * host building rings (data layer) the camera is looking at.
+   * scene: 'default' | 'eye' | 'ground'. targets: [{ring: [[lon,lat]…], height}] — the venue's
+   * host building rings (data layer) the camera is looking at; for `ground` also the outline of the ground, at height 0.
    */
   function setScene(next = 'default', nextTargets = []) {
     scene = SCENE[next] ? next : 'default';
@@ -375,7 +440,7 @@ export function installMassing(map, {sourceId = 'openmaptiles', beforeId, colors
     updateOcclusion();
     return {scene, targets: targets.length, occluders: occluderIds.length};
   }
-  const onMoveEnd = () => { if (scene === 'eye' && targets.length) updateOcclusion(); };
+  const onMoveEnd = () => { if (scene !== 'default' && targets.length) updateOcclusion(); };
   map.on('moveend', onMoveEnd);
   const onZoomEnd = () => { if (enabled && lastInput.regions.length && Math.floor(map.getZoom()) !== lastBucket) update({zoom: map.getZoom()}); };
   map.on('zoomend', onZoomEnd);
