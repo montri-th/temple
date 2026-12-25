@@ -1,4 +1,6 @@
-# Verification record — release 0.2.0 (2026-12-25)
+# Verification record — release 0.2.1 (2026-12-25)
+
+**Release 0.2.1 (2026-12-25, cache tag `20261225-r5`):** citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.0 follows.
 
 **Release 0.2.0 (2026-12-25, cache tag `20261225-r4`):** more places on the map, each labelled by how its point was found; the grounds and the buildings of an opened place, seen from above; districts and subdistricts. What is shown and what is counted are those of release 0.1.2. Everything in this section was run on the build machine on 2026-12-25; nothing of this release is published yet.
 
