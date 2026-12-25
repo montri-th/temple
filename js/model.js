@@ -7,7 +7,8 @@
  *                      of the place), the kind of listing, the name as its source writes it, the province (-1 when the
  *                      register states none), the district (-1 when it states none the page can place), the source,
  *                      the status (0 = passes the count rule, else the reason it waits), flags, and a reference point
- *                      the register records for the listing.
+ *                      of the listing: one the register selected, one it records and has not checked, or (0.2.0) a
+ *                      place of the same name on OpenStreetMap found by a name and an area — never a checked position.
  *   data/areas.json  — country → 77 provinces → 928 districts (the family's frames: codes, names, label points).
  *
  * Every listing of the register is in the model, at the owner's request: the ones that pass the count rule and the
@@ -19,12 +20,16 @@
 
 /** Flags of a row (`f`): bits 0–2 the kind of point, bit 3 the operation status, bit 4 the register's own public count
  * view lists the record, bit 5 not added into an area total, bit 6 the district is read from the address the source
- * wrote (the register's district column is empty; the address itself is not in the data). */
+ * wrote (the register's district column is empty; the address itself is not in the data), bit 7 the district is the one
+ * the listing's point stands in (the register states none at all), bit 8 the outline of the place's grounds is in the
+ * grounds file of its province (data/geo/grounds-<n>.json). */
 export const FLAG_POINT = 7;
 export const FLAG_OPERATION = 8;
 export const FLAG_PUBLIC_VIEW = 16;
 export const FLAG_OUT_OF_TOTALS = 32;
 export const FLAG_DISTRICT_FROM_ADDRESS = 64;
+export const FLAG_DISTRICT_FROM_POINT = 128;
+export const FLAG_GROUNDS = 256;
 /** The page on CityMETER this dataset has; the breadcrumb's links go out to it, never in. */
 export const DATASET = 'placeOfWorship';
 /** The file that holds the detail of the listings without a province (data/p/00.json). */
@@ -41,6 +46,8 @@ function table(block) {
 export const withNoun = (word, noun) => (/\.$/.test(noun || '') ? `${word} ${noun}` : `${word}${noun}`);
 /** District noun: เขต in Bangkok, อำเภอ elsewhere. */
 export const districtNoun = province => (province?.code === '10' ? 'เขต' : 'อำเภอ');
+/** Subdistrict noun: แขวง in Bangkok, ตำบล elsewhere. */
+export const subdistrictNoun = province => (province?.code === '10' ? 'แขวง' : 'ตำบล');
 /** A district with its noun: "เขตพระนคร", "อำเภอเมืองเชียงใหม่". */
 export const districtName = (model, d) => (d ? `${districtNoun(model.provinces[d.p])}${d.name}` : '');
 
@@ -73,7 +80,10 @@ export function buildModel(places, areas) {
       key, id: key, index: i, g, k, name, p, d, s, st, f, lon, lat,
       group: groups[g].id, kind: kinds[k].id, status: status[st].id, family: families[sources[s].family].id,
       counted: st === 0, inTotals: !(f & FLAG_OUT_OF_TOTALS), point, selectedPoint: Boolean(point && points[point]?.selected),
+      // found by a name and an area on OpenStreetMap (0.2.0): drawn like every point the register has not checked
+      namedPoint: Boolean(point && points[point]?.byName),
       operation: f & FLAG_OPERATION ? 1 : 0, publicView: Boolean(f & FLAG_PUBLIC_VIEW), districtFromAddress: Boolean(f & FLAG_DISTRICT_FROM_ADDRESS),
+      districtFromPoint: Boolean(f & FLAG_DISTRICT_FROM_POINT), hasGrounds: Boolean(f & FLAG_GROUNDS),
     };
   });
   const index = (list, key) => new Map(list.map(x => [x[key], x]));
@@ -91,11 +101,15 @@ export function buildModel(places, areas) {
 export const hasPoint = r => Number.isFinite(r.lat) && Number.isFinite(r.lon) && r.lat >= 5 && r.lat <= 21 && r.lon >= 97 && r.lon <= 106;
 /** The point is one the register has not checked: drawn with the cue “position not verified”. */
 export const isUnverified = r => hasPoint(r) && !r.selectedPoint;
+/** The point is a place of the same name on OpenStreetMap, found by a name and an area: one of the unverified points. */
+export const isNamedPoint = r => hasPoint(r) && Boolean(r.namedPoint);
+/** The outline of the place's grounds as OpenStreetMap maps it is published for the listing (it has a point then). */
+export const hasGrounds = r => hasPoint(r) && Boolean(r.hasGrounds);
 
 /** The values of the status filter that are not a reason: every listing that passes, every listing that waits. */
 export const STATUS_FILTER = Object.freeze(['counted', 'waiting']);
 /** The values of the point filter. */
-export const POINT_FILTER = Object.freeze(['with', 'selected', 'unverified', 'without']);
+export const POINT_FILTER = Object.freeze(['with', 'selected', 'unverified', 'named', 'grounds', 'without']);
 /** The values of the place filter: the listings no child area holds. */
 export const PLACE_FILTER = Object.freeze(['no-province', 'no-district']);
 
@@ -111,7 +125,8 @@ export function searchText(model, r) {
 /**
  * Shared non-geographic filter used by the map, counters, charts, panel and table.
  * f.search (name, group, kind, district, province) · f.group (group id) · f.kind (kind id) · f.status ('counted',
- * 'waiting' or the id of a reason) · f.source (source family id) · f.point ('with' | 'selected' | 'unverified' | 'without') ·
+ * 'waiting' or the id of a reason) · f.source (source family id) · f.point ('with' | 'selected' | 'unverified' | 'named':
+ * found by a name on OpenStreetMap | 'grounds': with the outline of its grounds | 'without') ·
  * f.place ('no-province': the register states no province · 'no-district': a province, and no district the page can place).
  */
 export function filterRows(model, rows, f = {}) {
@@ -125,6 +140,8 @@ export function filterRows(model, rows, f = {}) {
     if (f.point === 'with' && !hasPoint(r)) return false;
     if (f.point === 'selected' && !(hasPoint(r) && r.selectedPoint)) return false;
     if (f.point === 'unverified' && !isUnverified(r)) return false;
+    if (f.point === 'named' && !isNamedPoint(r)) return false;
+    if (f.point === 'grounds' && !hasGrounds(r)) return false;
     if (f.point === 'without' && hasPoint(r)) return false;
     if (f.place === 'no-province' && r.p >= 0) return false;
     if (f.place === 'no-district' && !(r.p >= 0 && r.d < 0)) return false;
@@ -136,16 +153,17 @@ export function filterRows(model, rows, f = {}) {
 
 /**
  * The numbers of a set of listings: every listing, the ones that pass the count rule, the ones that wait, the ones an
- * area total adds (a listing that may repeat another is shown but not added), and the ones with a point.
+ * area total adds (a listing that may repeat another is shown but not added), the ones with a point (of them: not
+ * checked by the register, and found by a name on OpenStreetMap), and the ones with the outline of their grounds.
  */
 export function tally(rows) {
-  let counted = 0, total = 0, placed = 0, unverified = 0;
+  let counted = 0, total = 0, placed = 0, unverified = 0, named = 0, grounds = 0;
   for (const r of rows) {
     if (r.counted) counted++;
     if (r.inTotals) total++;
-    if (hasPoint(r)) { placed++; if (!r.selectedPoint) unverified++; }
+    if (hasPoint(r)) { placed++; if (!r.selectedPoint) unverified++; if (r.namedPoint) named++; if (r.hasGrounds) grounds++; }
   }
-  return {listings: rows.length, counted, waiting: rows.length - counted, total, notAdded: rows.length - total, placed, unverified};
+  return {listings: rows.length, counted, waiting: rows.length - counted, total, notAdded: rows.length - total, placed, unverified, named, grounds};
 }
 
 export const safeURL = value => {

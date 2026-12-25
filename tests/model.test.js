@@ -70,10 +70,13 @@ test('filters never mutate rows; status, point and place filters read the regist
   assert.equal(filterRows(m, m.rows, {group: 'islam'}).length, s.byGroup.islam);
   assert.equal(filterRows(m, m.rows, {group: 'christian', status: 'counted'}).length, s.countedByGroup.christian);
   assert.equal(filterRows(m, m.rows, {source: 'NOB-REG-2024'}).length, s.bySource['NOB-REG-2024']);
-  assert.deepEqual(POINT_FILTER, ['with', 'selected', 'unverified', 'without']);
+  assert.deepEqual(POINT_FILTER, ['with', 'selected', 'unverified', 'named', 'grounds', 'without']);
   assert.equal(filterRows(m, m.rows, {point: 'with'}).length, report.points.drawn);
   assert.equal(filterRows(m, m.rows, {point: 'selected'}).length, report.points.drawnSelected);
   assert.equal(filterRows(m, m.rows, {point: 'unverified'}).length, report.points.drawnUnselected);
+  assert.equal(filterRows(m, m.rows, {point: 'named'}).length, report.points.drawnByName, 'the points found by a name on the map');
+  assert.ok(filterRows(m, m.rows, {point: 'named'}).every(r => !r.selectedPoint), 'every one of them is a point nobody has checked');
+  assert.equal(filterRows(m, m.rows, {point: 'grounds'}).length, report.grounds.published, 'the listings with the outline of their grounds');
   assert.equal(filterRows(m, m.rows, {point: 'without'}).length, s.records - report.points.drawn);
   assert.deepEqual(PLACE_FILTER, ['no-province', 'no-district']);
   assert.equal(filterRows(m, m.rows, {place: 'no-province'}).length, s.withoutProvince);

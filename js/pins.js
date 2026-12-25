@@ -9,6 +9,7 @@
  * name: the cue is the shape, the colour stays the group's.
  */
 import {hasPoint} from './model.js';
+import {projectPoint} from './camera.js';
 
 /** Full-size pins only from this zoom: the 3D overview stays calm. */
 export const PIN_MIN_ZOOM = 14;
@@ -68,8 +69,10 @@ export function separatePins(points, bounds, spacing = 8, {minSpacing = 0.5, max
  * options.onSelect(row): called when a pin is activated.
  * options.onLayout(stats): visible pin counts after each layout.
  * options.describe(row): the pin's accessible name (the page supplies group and status words).
+ * options.roofOf(row): [lon, lat, metres] when the listing's marker stands on the roof of the building its point is
+ *   in (the open listing, 0.2.0), else null. Only the drawn marker moves: the listing keeps its own point.
  */
-export function installPlacePins(map, container, {onSelect, onLayout, reservedBottom = () => 90, describe = row => row.name} = {}) {
+export function installPlacePins(map, container, {onSelect, onLayout, reservedBottom = () => 90, describe = row => row.name, roofOf = () => null} = {}) {
   const overlay = document.createElement('div');
   overlay.className = 'store-pin-overlay';
   overlay.setAttribute('aria-label', 'หมุดรายการ ใช้ลูกศรเลือกหมุดถัดไป');
@@ -99,8 +102,9 @@ export function installPlacePins(map, container, {onSelect, onLayout, reservedBo
     overlay.classList.toggle('is-midzoom', zoom >= 12 && zoom < 14);
     const projected = [];
     for (const e of entries) {
-      const p = map.project([e.row.lon, e.row.lat]);
-      const visible = isSourceVisible(p, bounds);
+      const roof = roofOf(e.row);
+      const p = roof ? projectPoint(map, roof) : map.project([e.row.lon, e.row.lat]);
+      const visible = Number.isFinite(p.x) && Number.isFinite(p.y) && isSourceVisible(p, bounds);
       e.button.hidden = !visible;
       if (visible) projected.push({id: e.row.key, x: p.x, y: p.y, entry: e});
     }

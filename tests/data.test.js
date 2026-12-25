@@ -19,7 +19,9 @@ const provinceFile = code => { if (!files.has(code)) files.set(code, readJSON(`d
 
 test('the files are the ones the builder wrote: every hash of the build report holds', () => {
   const listed = Object.entries(report.files);
-  assert.equal(listed.length, 3 + 77 + 1, 'places, areas, province frames, 77 province files and the file of the listings with no province');
+  const grounds = Object.values(places.meta.grounds.files);
+  assert.equal(listed.length, 3 + 77 + 1 + grounds.length, 'places, areas, province frames, 77 province files, the file of the listings with no province, and the grounds files');
+  for (const rel of grounds) assert.ok(report.files[`data/${rel}`], `the report names ${rel}`);
   for (const [rel, f] of listed) {
     assert.equal(fs.statSync(new URL(`../${rel}`, import.meta.url)).size, f.bytes, rel);
     assert.equal(sha(rel), f.sha256, rel);
@@ -55,7 +57,7 @@ test('every listing has its detail in its province file, and the files hold ever
   for (const p of m.provinces) {
     const file = provinceFile(p.code), parsed = readProvinceFile(file);
     assert.equal(file.province, p.code);
-    assert.deepEqual(file.detail.fields, ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs']);
+    assert.deepEqual(file.detail.fields, ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs', 'sub', 'subBy']);
     for (const di of m.districtsOf[p.index]) assert.ok(parsed.districts.has(m.districts[di].code), `${p.code} district ${m.districts[di].code}`);
     const own = m.rows.filter(r => r.p === p.index);
     assert.equal(parsed.detail.size, own.length, `${p.code}: one detail per listing`);
@@ -130,7 +132,9 @@ test('a district read from the address the source wrote is flagged, lies in the 
   assert.ok(fromAddress.every(r => r.d >= 0 && m.districts[r.d].p === r.p), 'an official district of the listing’s own province');
   assert.equal(a.rowsWithEmptyDistrictColumn, (a.read || 0) + (a.noAddress || 0) + (a.noWordForDistrict || 0) + (a.nameIsNoOfficialDistrict || 0) + (a.severalDistricts || 0),
     'every row with an empty district column has its outcome');
-  assert.equal(sum.districtFromColumn + sum.districtFromAddress, sum.withDistrict);
+  assert.equal(sum.districtFromColumn + sum.districtFromAddress + sum.districtFromPoint, sum.withDistrict);
+  assert.equal(sum.districtFromPoint, m.rows.filter(r => r.districtFromPoint).length, 'a district taken from a point is flagged (bit 7)');
+  assert.ok(m.rows.filter(r => r.districtFromPoint).every(r => hasPoint(r) && r.d >= 0 && !r.districtFromAddress));
   assert.equal(sum.withDistrict, m.rows.filter(r => r.d >= 0).length);
   assert.equal(sum.withDistrict + sum.districtNotStated + sum.districtLabelNotOfficial, sum.withProvince);
   // The column is empty for these rows, so their detail carries no district label; and no file has an address field.
@@ -140,6 +144,8 @@ test('a district read from the address the source wrote is flagged, lies in the 
   }
   assert.doesNotMatch(JSON.stringify(places.fields) + JSON.stringify(provinceFile('94').detail.fields), /address/i, 'no field of a row or of its detail is an address');
   assert.match(places.flags.districtFromAddress, /^bit 6/);
+  assert.match(places.flags.districtFromPoint, /^bit 7/);
+  assert.match(places.flags.grounds, /^bit 8/);
 });
 
 test('a point lies inside the country and where its listing’s province is (0.02° at a border)', () => {

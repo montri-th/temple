@@ -1,22 +1,24 @@
 # CityMETER · Temple
 
-> Listings of places of worship in Thailand as the CityMETER research register holds them: 53,045 listings, of which 52,630 pass the register's count rule and 415 wait for a check, in 77 provinces and 928 districts. Read from the research register on 2026-12-24; a public demo, not production. A listing is what a source register or directory states — not a field-verified place, and not confirmed as operating today.
+> Listings of places of worship in Thailand as the CityMETER research register holds them: 53,045 listings, of which 52,630 pass the register's count rule and 415 wait for a check, in 77 provinces, 928 districts and 7,182 subdistricts. Read from the research register on 2026-12-24; a public demo, not production. A listing is what a source register or directory states — not a field-verified place, and not confirmed as operating today.
 
 What one figure means:
 - listing (รายการ) = one row of the research register: a place of worship a register or a directory lists. The page shows every listing at the owner's request, each with its status.
 - passes the count rule (ผ่านเกณฑ์นับ) = A listing passes the count rule when a source register or directory lists it, the research register keeps it in its active scope, it has a province, and it is not flagged as possibly the same place as another source’s listing. Cancelled rows, held rows, places under construction, programmes without a fixed premise and places known from a notice only wait for a check. The research register has not confirmed any listing as operating today.
 - waiting (รอตรวจ) = a listing the register has not finished checking, with its reason: may repeat another source's listing (390), known from a dated notice only (19), cancelled at source (2), and four single cases.
 - area total (ยอดของพื้นที่) = every listing of the area added once: 394 listings that may be the same place as another are shown and labelled but not added. National total 52,651; 37 listings state no province and are in the national list only.
-- point = a reference point of the place, never an entrance: 329 points the register selected (filled mark) and 1,472 it records and has not checked (hollow mark, “position not verified”). 51,244 listings have no point: they stay in the counts and lists of their province and district.
+- point = a reference point of the place, never an entrance. 6,486 listings have one: 329 points the register selected (filled mark), 1,472 it records and has not checked, and 4,685 found under the same name on OpenStreetMap (data of 2026-12-24) that nobody has checked place by place (both hollow marks, “position not verified”: 6,157). A check of 60 sampled rows on 2026-12-25 confirmed 1 at the same place and 59 only as a place of that name in that subdistrict or district: it supports the name and the area of a match, not the position. 46,559 listings have no point: they stay in the counts and lists of their province and district. The number of points in a province follows how complete the map is there, not how many listings it has.
+- grounds = the outline of a place's grounds as OpenStreetMap maps it (3,385 listings), with its size in rai and square metres: the size of a mapped shape, not the area of a title deed, never a ranking of importance and never a capacity. An opened listing is seen from above with its grounds, or with the building at its pin.
+- subdistrict = where a listing stands below its district. 48,347 listings stand in one: by its point (6,473), or without a point by a subdistrict text that is exactly an official name of its own district (41,874). 4,698 listings stand in no subdistrict and stay counted in their district, their province or the country, with the reason.
 - group = the register's label of the place (Buddhist temples, mosques, churches, Sikh, Hindu, other), never a statement about the people of an area.
 - colour = the LDS 0.9.7 count scale, all 41 samples by rank among the values on screen; 0 is a measured zero, never missing.
 - area context = people in the civil register of the country, a province or a district over time, read from CityMETER · Administrative Area: context for the area, never a number of adherents.
 
 Licence, as the research register records it: the national temple register of the National Office of Buddhism dated 2024-07-01 states no licence (43,858 records, held by the register); only the 2024 legal roster of Catholic churches is marked releasable, Open Data Common (G0) (358 records); every other source's licence is not assessed (8,829 records). Showing every listing is at the owner's request and is not a licence grant by any source.
 
-Do not infer adherents, attendance, demand, legal status or current operation from a listing. Figures are fixtures of the read date; recompute from data/places.json.
+Do not infer adherents, attendance, demand, legal status, current operation, land title or importance from a listing, its point or its grounds. Figures are fixtures of the read date; recompute from data/places.json.
 
 - Page: https://montri-th.github.io/temple/ (publication status: handoff/VERIFICATION.md)
 - Method: DATA_METHOD.md
 - Product statement: PRODUCT_STATEMENT.md
-- Data: data/places.json (meta, groups, kinds, status, sources, licences, points, rows), data/areas.json, data/p/<province code>.json (district outlines and the detail of each listing), data/build-report.json
+- Data: data/places.json (meta, groups, kinds, status, sources, licences, points, rows), data/areas.json, data/p/<province code>.json (district outlines and the detail of each listing, with its subdistrict), data/geo/grounds-<n>.json (outlines of grounds, © OpenStreetMap contributors, ODbL 1.0), data/build-report.json

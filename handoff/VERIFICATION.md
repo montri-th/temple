@@ -1,4 +1,19 @@
-# Verification record — release 0.1.2 (2026-12-25)
+# Verification record — release 0.2.0 (2026-12-25)
+
+**Release 0.2.0 (2026-12-25, cache tag `20261225-r4`):** more places on the map, each labelled by how its point was found; the grounds and the buildings of an opened place, seen from above; districts and subdistricts. What is shown and what is counted are those of release 0.1.2. Everything in this section was run on the build machine on 2026-12-25; nothing of this release is published yet.
+
+- `npm test`: 248 pass, 0 fail.
+- `check-new-demo.mjs` of the demo hub (a copy that names citymeter-shell 0.8.0, `--family` a demo that carries it): all 11 checks pass — files, shell (27 files of citymeter-shell 0.8.0), discovery, languages, versions, identity, trend, trend-files, hygiene, campus, budget (191 of 250 files on the portal).
+- Data: `scripts/build-data.py` run again from the same inputs writes the same bytes; run again on the last outlines of CityMETER · Administrative Area (commit `6319ec3`: the same outlines, 32 more English names) it changes nothing but that commit and its hash. Inputs: the export of the research register read on 2026-12-24 (SHA-256 `86dc558a3124aab55ababe0b874cc1aa41469a6ba6ed3e077d99b25d9a70419d`, 53,045 rows), the workbook of the points found by name (SHA-256 `aad41c1cac98975a7f68056457fda6ed276ec02ebf91061c56c0c6aac72161a3`, 6,546 rows) and the outlines cut from the OpenStreetMap extract of 2026-12-24 (SHA-256 `0b0dd8f07bb6ff15d49f5c93807f55293d686cb9e884f8deea7e869163367f0b`).
+- Points: 6,486 listings have one, 1,801 before. 329 are the register's selected points, 1,472 are recorded by the register and not checked, 4,685 are new: the place of the same name in the same subdistrict (4,378) or district (307) on OpenStreetMap. No listing's earlier point moved.
+- What the sample of 60 supports: the name and the area of a match, not its position (1 at the same place, 59 “a place of this name is in this subdistrict or district”, 0 wrong, 0 undecided). Every point found by name carries the cue “position not verified” on the map, in the list and on the panel.
+- Grounds: 3,385 listings have an outline (9 files, 937,600 bytes, largest 256,234); 24 outlines of the workbook are left out, each with its reason in `data/build-report.json`. Sizes are measured from the map's outline and say so: they are not the area of a title deed.
+- Areas: 52,785 of 53,045 listings stand in a district and 48,347 in a subdistrict (6,473 by their point, 41,874 by the exact official name the register states). For 333 listings the point stands in another subdistrict than the register's text names: the panel shows both.
+- Rendered on 2026-12-25 in headless Chrome with MapLibre 5.6.2 (npm package). The basemap's tile host cannot be reached from the build machine: the pictures use buildings, roads and water cut from the same OpenStreetMap extract. Thirteen views: the country (light, dark), Chiang Mai, its city district, a subdistrict, a monastery with its grounds and its 44 buildings (light, dark), a point found by name inside grounds, a point beside a building, a place where the map draws no building; English at 393 × 740 for a monastery, a province and a subdistrict (dark). No page error, no sideways scroll, no clipped text, nothing under 12 px. The one request that failed in the opened-place views is Shopping Center's file of building units, which the harness does not serve; the page goes on without it.
+- An opened place is seen from above: pitch 60 · bearing 28 · field of view 14, fitted to its grounds, or to its building with what stands round it; the opened buildings are opaque.
+- Not checked: the live page of this release and the real basemap; the 4,685 positions found by name, one by one; touch gestures on a real phone; browsers other than Chromium; the English wording by a reviewer.
+
+## Release 0.1.2 and before
 
 **Release 0.1.2 (2026-12-25, cache tag `20261225-r3`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 197 pass, 0 fail. The data files are those of release 0.1.1; everything below was recorded for that release unless it says otherwise.
 

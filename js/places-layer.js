@@ -9,8 +9,9 @@
  *  - a selected ring for the open listing.
  * Two classes of point, told apart by shape, never by a second colour or by opacity:
  *    filled dot   the point the register selected for the listing (its province checked by the register);
- *    hollow ring  a point the register records and has not checked — “position not verified”: the ring carries the
- *                 group colour, its inside is the page's surface.
+ *    hollow ring  a point nobody has checked — “position not verified”: one the register records, or (0.2.0) a place
+ *                 of the same name on OpenStreetMap found by a name and an area. The ring carries the group colour,
+ *                 its inside is the page's surface.
  * Dots start at zoom 7 (a hard switch), so the country view reads as a choropleth first. Focus changes only swap
  * filter expressions (no data upload).
  */
@@ -46,13 +47,15 @@ export function placeFeatures(rows) {
 
 /**
  * Focus expression for the circle filters.
- * focus = {level: 'all'|'province'|'district'|'none', ids: number[]}
+ * focus = {level: 'all'|'province'|'district'|'keys'|'none', ids: number[] | string[]}; `keys`: the listings themselves
+ * (those of an open subdistrict), by record key.
  */
 export function focusExpression(focus = {level: 'all'}) {
   const ids = ['literal', focus.ids || []];
   switch (focus.level) {
     case 'province': return ['in', ['get', 'p'], ids];
     case 'district': return ['in', ['get', 'd'], ids];
+    case 'keys': return ['in', ['get', 'k'], ids];
     case 'none': return ['any'];
     default: return ['all'];
   }

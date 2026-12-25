@@ -75,6 +75,11 @@ export function placeLine(model, r) {
   return r.d >= 0 ? [`${districtNoun(p)}${model.districts[r.d].name}`, p.name] : [p.name];
 }
 
+/** The listings of a subdistrict in reading order with their mixes, for its panel (js/subdistricts.js buildSubProfile gives the rest). */
+export function subdistrictLists(model, rows) {
+  return {rows: listOrder(model, rows), groupMix: groupMix(model, rows), sourceMix: sourceMix(model, rows), statusMix: statusMix(model, rows)};
+}
+
 /** Profile of one district: its numbers, its mixes and its listings. */
 export function buildDistrictProfile(model, rows, districtIndex) {
   const district = model.districts[districtIndex];
@@ -93,7 +98,9 @@ export function buildDistrictProfile(model, rows, districtIndex) {
 /**
  * Everything the panel says about one listing, from the row and (when its province file is here) its detail:
  * {row, group, kind, status, source, licence, operation, point, pointLicence, province, district, subdistrict,
- *  districtLabel, url, pointRef, pointReadOn, sameAs, nearby}
+ *  districtLabel, sub, subBy, url, pointRef, pointReadOn, sameAs, nearby}
+ * `subdistrict` is the text its source writes; `sub` the official code of the subdistrict the data places it in and
+ * `subBy` how (js/subdistricts.js) — both '' until the detail is here.
  */
 export function buildPlaceDetail(model, row, rows, detail = null) {
   if (!row) return null;
@@ -109,6 +116,7 @@ export function buildPlaceDetail(model, row, rows, detail = null) {
     licence: model.licenceById.get(source.licence) || null, operation: model.operation[row.operation] || null,
     point, pointLicence: point ? model.licenceById.get(point.licence) || null : null,
     province, district, subdistrict: detail?.subdistrict || '', districtLabel: detail?.districtLabel || '',
+    sub: detail?.sub || '', subBy: detail?.subBy || '',
     url: detail?.url || source.url || '', pointRef: detail?.pointRef || '', pointReadOn: detail?.pointReadOn || '',
     sameAs, detailLoaded: Boolean(detail), nearby: listOrder(model, nearbyAll).slice(0, 10), nearbyCount: nearbyAll.length,
     nearbyScope: district ? 'district' : 'province',

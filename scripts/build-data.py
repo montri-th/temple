@@ -2,6 +2,10 @@
 """CityMETER · Temple — the demo's data, built from the research master and the family's area frames.
 
     python3 -I scripts/build-data.py --master <xlsx export of the research master> --master-sha256 <receipt> \
+        --name-points <xlsx of the register's tabs 25–27> --name-points-sha256 <receipt> \
+        --grounds <outlines of the grounds, one JSON object a line> --grounds-sha256 <receipt> \
+        --sample-verdicts same_place=N,name_in_area=N,wrong_place=N,undecided=N --sample-checked-on YYYY-MM-DD \
+        --subdistricts <CityMETER · Administrative Area checkout> --subdistricts-commit <commit> \
         --grocery <montri-th/grocery at the pinned commit> --hospital <montri-th/hospital at its pinned commit> \
         --read-on YYYY-MM-DD [--built-on YYYY-MM-DD] [--tab-cache <dir>] [--out data]
 
@@ -37,17 +41,37 @@ value that is not in a list stops the build):
                         does not name another religion, the row has exactly one such candidate and the geometry is
                         the candidate of exactly one row of that province. Everything else is counted in the report
                         and not drawn.
+            by name     (0.2.0) a place of the same name on OpenStreetMap, from the register's tab
+                        25_OSM_NAME_POINTS, for a row that has no point of the two classes above: drawn with the
+                        same cue “position not verified” when the tab marks the row for the web (NAME_USE) and
+                        the same guards hold (the row's province, its district where the page can place it, a
+                        religion tag that does not name another religion, an element no other row is drawn on).
+                        A row that already has a point keeps it: the tab moves nothing, and the distance between
+                        the two points is reported as a check of the method. These points are found by a name
+                        and an area; nobody has checked them place by place, and they are never called verified.
+  grounds   the outline of the place's grounds as OpenStreetMap maps it (tab 25 `grounds_osm_ref`, the outlines
+            file), for a row whose match the page uses: published in files of their own with the licence line.
+            A size is the size of the mapped shape, never the area of a title deed, and no measure of importance.
   areas     province: the master's label is an official province name (or the label the master's count view
             corrected, by record id). District: the master's label, without the word for district, is an official
             district name of that province, or the short form `เมือง` for the capital district; no near spelling.
             A row whose district is not stated that way stays in its province with the label as the master wrote it.
             A row with an empty district column whose address (never published) names exactly one official district
             of its province after a word for district (อำเภอ, อ., เขต) takes that district, and says so (flag bit 6).
+            A row with a drawn point whose master states no district at all takes the district its point stands
+            in (flag bit 7); a row that writes a district label the page cannot read stays in its province, with or
+            without a point. Subdistrict (0.2.0): a row with a drawn point stands in the subdistrict its point is
+            in (the outlines CityMETER · Administrative Area publishes; a point in another district than the row
+            states places nothing); a row without a point stands in a subdistrict only when the master's
+            subdistrict text is exactly an official subdistrict name of the row's own district. Every other row
+            stays counted in its district, or in its province. Counting does not change with a point: shown,
+            counted, statuses and the totals of the country and of every province are what the master says.
 
 Frames come from the family, never drawn here: provinces and districts from CityMETER · Grocery at the commit the
-recipe pins (data/areas.json, data/geo), English district names from CityMETER · Hospital's area index.
+recipe pins (data/areas.json, data/geo), English district names from CityMETER · Hospital's area index, subdistrict
+names and outlines from CityMETER · Administrative Area (data/subdistricts).
 """
-import argparse, gzip, hashlib, json, re, sys
+import argparse, gzip, hashlib, json, math, re, sys
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
@@ -185,7 +209,40 @@ POINT_LABELS = [
      'en': 'A reference point inside an OpenStreetMap area of the same name, recorded by the research register and not yet checked', 'licence': 'odbl', 'selected': False},
     {'id': 'osm_candidate_building_reference', 'th': 'จุดอ้างอิงในอาคารชื่อเดียวกันใน OpenStreetMap ที่ทะเบียนวิจัยบันทึกไว้และยังไม่ได้ตรวจ',
      'en': 'A reference point inside an OpenStreetMap building of the same name, recorded by the research register and not yet checked', 'licence': 'odbl', 'selected': False},
+    # 0.2.0: found by a name and an area (tab 25_OSM_NAME_POINTS). `thBangkok`: the same words with Bangkok's nouns.
+    {'id': 'osm_same_name_in_subdistrict', 'th': 'พบชื่อเดียวกันในตำบลเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง',
+     'thBangkok': 'พบชื่อเดียวกันในแขวงเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง',
+     'en': 'Found under the same name in the same subdistrict on OpenStreetMap; its position is not yet checked', 'licence': 'odbl', 'selected': False, 'byName': True},
+    {'id': 'osm_same_name_wider', 'th': 'พบชื่อเดียวกันในอำเภอเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง',
+     'thBangkok': 'พบชื่อเดียวกันในเขตเดียวกันบนแผนที่ OpenStreetMap ยังไม่ได้ตรวจตำแหน่ง',
+     'en': 'Found under the same name in the same district on OpenStreetMap; its position is not yet checked', 'licence': 'odbl', 'selected': False, 'byName': True},
 ]
+# ---- the register's tab 25_OSM_NAME_POINTS (0.2.0): a place of the same name on OpenStreetMap ---------------------
+NAME_TAB, NAME_METHOD_TAB, NAME_SAMPLE_TAB = '25_OSM_NAME_POINTS', '26_OSM_NAME_METHOD', '27_OSM_NAME_SAMPLE_CHECK'
+NAME_COLUMNS = ['record_id', 'name', 'religion_group', 'province_code', 'district_code', 'subdistrict', 'match_method', 'use_on_web', 'osm_ref', 'osm_name',
+                'osm_feature', 'osm_religion', 'latitude', 'longitude', 'row_had_point', 'distance_from_row_point_m', 'grounds_osm_ref', 'grounds_sqm',
+                'osm_data_date', 'license', 'check_status']
+# match_method -> the index in the page's list of point kinds: the same name in the same subdistrict, or wider.
+NAME_METHODS = {'name_subdistrict': 6, 'name_district': 7, 'name_loose_subdistrict': 7, 'point_in_named_area': 7}
+NAME_USE = {'yes': True, 'review': False, 'no': False}   # use_on_web: only `yes` may be drawn
+NAME_FEATURES = ['grounds', 'building', 'point']
+NAME_HAD_POINT = {'yes': True, 'no': False}
+NAME_CHECK = ['not_checked_place_by_place']        # any other value: somebody checked a row; the words of the page must be read again
+NAME_LICENCE = '© OpenStreetMap contributors, ODbL 1.0'
+OSM_ELEMENT = re.compile(r'^https://www\.openstreetmap\.org/(node|way|relation)/(\d+)$')
+SAMPLE_COLUMNS = ['sample_no', 'record_id', 'match_method']
+# What an independent look at the sample found, as the build is told (the verdicts are not in the workbook).
+SAMPLE_VERDICTS = ['same_place', 'name_in_area', 'wrong_place', 'undecided']
+# The grounds: published in files of their own, by the first digit of the province code.
+GROUNDS_SCHEMA = 'citymeter-temple-grounds/1'
+GROUNDS_LICENCE = '© OpenStreetMap contributors (ODbL 1.0)'
+GROUNDS_FILE_MAX_BYTES = 400_000
+GROUNDS_MAX_FILES = 20
+GROUNDS_MIN_SQM = 100                # a mapped shape smaller than this holds no building of a place: not drawn as grounds
+GROUNDS_DECIMALS = 6
+# Subdistricts: the outlines CityMETER · Administrative Area publishes (the shell reads the same files on the page).
+SUBDISTRICT_SCHEMA = 'citymeter-subdistricts/1'
+NEAR_EDGE_M = 150                    # js/shell/subareas.js NEAR_M: a point outside every outline belongs to one this close
 # point_license (01_PLACES), by how the text begins.
 POINT_LICENCE = [('© OpenStreetMap contributors, ODbL 1.0', 'odbl'), ('CityMETER production', 'as_origin')]
 # MCP_DECISIONS.rights_status of a record -> the licence class of its record source.
@@ -364,6 +421,150 @@ def need(rows, tab, columns):
             sys.exit(f'{tab}: the master has no column {c!r}')
 
 
+# ---- the register's tabs 25–27, the grounds, the subdistricts (0.2.0) ------------------------------------------------
+def read_name_tabs(path):
+    """The workbook that equals the register's three tabs: the points (rows as dicts), the method (key -> value), the sample."""
+    got = tab_rows_from_xlsx(path, [NAME_TAB, NAME_METHOD_TAB, NAME_SAMPLE_TAB])
+    points = table(got[NAME_TAB], NAME_TAB)
+    need(points, NAME_TAB, NAME_COLUMNS)
+    if not points:
+        sys.exit(f'{NAME_TAB} holds no row')
+    method = {text(r[0]): r[1] for r in got[NAME_METHOD_TAB][1:] if r and text(r[0])}
+    sample = table(got[NAME_SAMPLE_TAB], NAME_SAMPLE_TAB)
+    need(sample, NAME_SAMPLE_TAB, SAMPLE_COLUMNS)
+    return points, method, sample
+
+
+def read_sample_verdicts(arg, rows):
+    """`same_place=1,name_in_area=59,…` -> {verdict: n}; the four verdicts, whole numbers, adding up to the sample."""
+    got = {}
+    for part in arg.split(','):
+        k, _, v = part.partition('=')
+        if k.strip() not in SAMPLE_VERDICTS or not v.strip().isdigit() or k.strip() in got:
+            sys.exit(f'--sample-verdicts: {part!r} is not one of {SAMPLE_VERDICTS} with a number')
+        got[k.strip()] = int(v)
+    if set(got) != set(SAMPLE_VERDICTS) or sum(got.values()) != rows:
+        sys.exit(f'--sample-verdicts must name {SAMPLE_VERDICTS} and add up to the {rows} rows of {NAME_SAMPLE_TAB}')
+    return {k: got[k] for k in SAMPLE_VERDICTS}
+
+
+def element_of(url):
+    """`way/123` of an OpenStreetMap link, '' for anything else."""
+    m = re.search(r'openstreetmap\.org/(node|way|relation)/(\d+)', text(url))
+    return f'{m[1]}/{m[2]}' if m else ''
+
+
+def read_grounds(path):
+    """The outlines of the grounds by OpenStreetMap element (`way/1`, `relation/2`): {'sqm', 'rings'}, rings a
+    MultiPolygon in lon/lat. A line of another shape stops the build."""
+    out = {}
+    with open(path, encoding='utf-8') as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            o = json.loads(line)
+            m = re.fullmatch(r'([wr])(\d+)', text(o.get('osm')))
+            rings, sqm = o.get('rings'), num(o.get('m2'))
+            if not m or sqm is None or sqm <= 0 or not isinstance(rings, list) or not rings:
+                sys.exit(f'grounds line {n}: no element, no size or no rings')
+            for polygon in rings:
+                if not isinstance(polygon, list) or not polygon:
+                    sys.exit(f'grounds line {n}: an empty polygon')
+                for ring in polygon:
+                    if len(ring) < 4 or ring[0] != ring[-1]:
+                        sys.exit(f'grounds line {n}: a ring that is not closed')
+                    for x, y in ring:
+                        if not (TH_BOX[0] <= x <= TH_BOX[2] and TH_BOX[1] <= y <= TH_BOX[3]) or round(x, GROUNDS_DECIMALS) != x or round(y, GROUNDS_DECIMALS) != y:
+                            sys.exit(f'grounds line {n}: a coordinate outside the country or with more than {GROUNDS_DECIMALS} decimals')
+            key = f'{"way" if m[1] == "w" else "relation"}/{m[2]}'
+            if key in out:
+                sys.exit(f'grounds line {n}: {key} stands twice')
+            out[key] = {'sqm': int(round(sqm)), 'rings': rings}
+    return out
+
+
+def metres(lat):
+    """Metres of one degree of longitude and of latitude at a latitude."""
+    return 111320 * math.cos(math.radians(lat)), 110574
+
+
+def metres_between(a, b):
+    kx, ky = metres((a[1] + b[1]) / 2)
+    return math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky)
+
+
+def metres_to_rings(rings, lon, lat):
+    """Metres from a point to a MultiPolygon in lon/lat: 0 when it stands in it."""
+    from shapely.geometry import MultiPolygon, Point, Polygon
+    kx, ky = metres(lat)
+    scale = lambda ring: [(x * kx, y * ky) for x, y in ring]
+    shape_m = MultiPolygon([Polygon(scale(polygon[0]), [scale(h) for h in polygon[1:]]) for polygon in rings])
+    return shape_m.distance(Point(lon * kx, lat * ky))
+
+
+def load_subdistricts(aa, provinces, districts):
+    """The official subdistricts of every province as CityMETER · Administrative Area publishes them:
+    {province abbr: {'units': [(code, name, shape)], 'tree', 'names': {district code: {name: code}}}} and the
+    receipt of the files. The districts must be the page's own, by code and by name."""
+    from shapely import STRtree
+    from shapely.geometry import MultiPolygon, Polygon
+
+    def ring(steps):
+        out, x, y = [], 0, 0
+        for i in range(0, len(steps) - 1, 2):
+            x += steps[i]
+            y += steps[i + 1]
+            out.append((x / 1e5, y / 1e5))
+        return out
+    folder = Path(aa) / 'data/subdistricts'
+    own = {d['code']: d['name'] for d in districts}
+    seen, index, digest, units_n = {}, {}, hashlib.sha256(), 0
+    for p in provinces:
+        path = folder / f'{p["abbr"]}.json'
+        if not path.exists():
+            sys.exit(f'Administrative Area has no subdistrict file for {p["abbr"]}')
+        raw = path.read_bytes()
+        digest.update(raw)
+        doc = json.loads(raw)
+        if doc.get('schema') != SUBDISTRICT_SCHEMA or doc.get('province') != p['abbr'] or doc.get('dopa') != p['code']:
+            sys.exit(f'{path.name}: not the subdistrict file of province {p["code"]}')
+        for d in doc['districts']:
+            seen[d[0]] = d[1]
+        units, names = [], defaultdict(dict)
+        for code, name, _name_en, _sqm, _lon, _lat, polygons in doc['units']:
+            if not re.fullmatch(r'\d{6}', code) or code[:2] != p['code'] or code[:4] not in own:
+                sys.exit(f'{path.name}: subdistrict {code!r} is in no district of the page')
+            if name in names[code[:4]]:
+                sys.exit(f'{path.name}: two subdistricts of district {code[:4]} share the name {name!r}')
+            names[code[:4]][name] = code
+            units.append((code, name, MultiPolygon([Polygon(ring(q[0]), [ring(h) for h in q[1:]]) for q in polygons])))
+        index[p['abbr']] = {'units': units, 'tree': STRtree([u[2] for u in units]), 'names': names}
+        units_n += len(units)
+    if seen != own:
+        sys.exit('Administrative Area and the page name different districts')
+    return index, {'files': len(provinces), 'districts': len(seen), 'subdistricts': units_n, 'sha256OfFilesInCodeOrder': digest.hexdigest()}
+
+
+def subdistrict_at(province, lon, lat):
+    """The subdistrict a point stands in: (code, metres outside its outline). Outside every outline, the nearest
+    one within NEAR_EDGE_M (a pier, a bridge, a simplified edge), as the page's shared module does; else None."""
+    from shapely.geometry import Point
+    from shapely.ops import nearest_points
+    here = Point(lon, lat)
+    units, tree = province['units'], province['tree']
+    for i in sorted(tree.query(here)):
+        if units[i][2].covers(here):
+            return units[i][0], 0.0
+    reach = NEAR_EDGE_M / 100000.0                       # degrees, generous: the metres are measured below
+    best = None
+    for i in sorted(tree.query(here.buffer(reach))):
+        on_edge = nearest_points(units[i][2], here)[0]
+        d = metres_between((on_edge.x, on_edge.y), (lon, lat))
+        if d <= NEAR_EDGE_M and (best is None or d < best[1]):
+            best = (units[i][0], d)
+    return best
+
+
 # ---- geometry --------------------------------------------------------------------------------------------------
 def load_frames(grocery):
     from shapely.geometry import shape
@@ -385,6 +586,14 @@ def main():
     ap.add_argument('--grocery-commit', default='', help='the commit of that checkout, for the receipt')
     ap.add_argument('--hospital', required=True, help='CityMETER · Hospital at its pinned commit (English district names)')
     ap.add_argument('--hospital-commit', default='')
+    ap.add_argument('--name-points', required=True, help='the xlsx that equals the register’s tabs 25_OSM_NAME_POINTS, 26_OSM_NAME_METHOD and 27_OSM_NAME_SAMPLE_CHECK (never copied into the tree)')
+    ap.add_argument('--name-points-sha256', default='', help='stop unless that workbook has this SHA-256 (the receipt)')
+    ap.add_argument('--grounds', required=True, help='the outlines of the grounds, one JSON object a line: {"osm", "m2", "rings"} (never copied into the tree)')
+    ap.add_argument('--grounds-sha256', default='', help='stop unless the outlines file has this SHA-256')
+    ap.add_argument('--sample-verdicts', required=True, help='what the independent look at the sample of tab 27 found: same_place=N,name_in_area=N,wrong_place=N,undecided=N')
+    ap.add_argument('--sample-checked-on', required=True, help='the day of that look (YYYY-MM-DD)')
+    ap.add_argument('--subdistricts', required=True, help='CityMETER · Administrative Area (data/subdistricts: the official subdistricts and their outlines)')
+    ap.add_argument('--subdistricts-commit', default='', help='the commit of that checkout, for the receipt')
     ap.add_argument('--read-on', required=True, help='the day the master was exported (YYYY-MM-DD)')
     ap.add_argument('--built-on', default='', help='the day of this build, read from the clock (YYYY-MM-DD); the day the master was read when left out')
     ap.add_argument('--out', default=str(ROOT / 'data'))
@@ -400,7 +609,18 @@ def main():
     if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', built_on) or built_on < a.read_on:
         sys.exit('--built-on is a day, YYYY-MM-DD, not before the day the master was read')
 
+    name_sha, grounds_sha = sha256_file(a.name_points), sha256_file(a.grounds)
+    if a.name_points_sha256 and a.name_points_sha256 != name_sha:
+        sys.exit(f'The workbook of the name points is not the one of the receipt: {name_sha}')
+    if a.grounds_sha256 and a.grounds_sha256 != grounds_sha:
+        sys.exit(f'The outlines of the grounds are not the ones of the receipt: {grounds_sha}')
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', a.sample_checked_on):
+        sys.exit('--sample-checked-on is a day, YYYY-MM-DD')
+
     tabs = read_tabs(a.master, master_sha, a.tab_cache, TABS)
+    name_points, name_method, name_sample = read_name_tabs(a.name_points)
+    sample_verdicts = read_sample_verdicts(a.sample_verdicts, len(name_sample))
+    grounds = read_grounds(a.grounds)
     places = table(tabs['01_PLACES'], '01_PLACES')
     need(places, '01_PLACES', ['record_id', 'name', 'religion', 'province', 'district', 'subdistrict', 'site_type', 'record_grain',
                                'identity_status', 'operation_status', 'layer', 'count_role', 'primary_observation_id', 'source_as_of',
@@ -430,6 +650,7 @@ def main():
 
     # ---- areas: the family's frames ---------------------------------------------------------------------------
     provinces, districts, outlines, shapes = load_frames(grocery)
+    subdistricts, subdistrict_receipt = load_subdistricts(a.subdistricts, provinces, districts)
     hospital_index = json.loads((hospital / 'data/area-index.json').read_text(encoding='utf-8'))['areas']
     district_en = dict(zip(hospital_index['id'], hospital_index['nameEn']))
     district_th = dict(zip(hospital_index['id'], hospital_index['name']))
@@ -716,6 +937,162 @@ def main():
         row.update({'point': CANDIDATE_KINDS[geom['tab']], 'pointLicence': 'odbl', 'lon': geom['lon'], 'lat': geom['lat'],
                     'pointRef': geom['url'], 'pointReadOn': geom['readOn']})
 
+    # ---- points by name (0.2.0): a place of the same name on OpenStreetMap, from the register's tab 25 ---------------
+    # A row that has a point keeps it. A row without one takes the tab's point when the tab marks it for the web and
+    # the guards of the candidates hold. Nothing here changes what is shown, counted or added into a total.
+    before_ids = {r['id'] for r in rows if r['point']}
+    before_by_province = Counter(r['p'] for r in rows if r['point'])
+    before_by_kind = Counter(POINT_LABELS[r['point']]['id'] for r in rows if r['point'])
+    drawn_on = {}                                    # OpenStreetMap element -> the row drawn on it before the tab is read
+    for r in rows:
+        if r['point'] and element_of(r['pointRef']):
+            drawn_on[element_of(r['pointRef'])] = r['id']
+    for r in rows:
+        r.update({'grounds': '', 'groundsSqm': 0, 'nameMethod': '', 'districtFromPoint': False, 'sub': '', 'subBy': ''})
+    code_of_province = lambda r: provinces[r['p']]['code'] if r['p'] is not None else ''
+    code_of_district = lambda r: districts[r['d']]['code'] if r['d'] is not None else ''
+    elements = Counter(element_of(t['osm_ref']) for t in name_points)
+    name_days = sorted({text(t['osm_data_date']) for t in name_points})
+    if len(name_days) != 1 or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', name_days[0]):
+        sys.exit(f'{NAME_TAB}: osm_data_date must be one day: {name_days}')
+    name_stats, name_not_drawn, name_rows = Counter(), defaultdict(list), {}
+    kept, grounds_notes = [], defaultdict(list)
+    for t in name_points:
+        rid = text(t['record_id'])
+        row = by_id.get(rid)
+        if not row:
+            sys.exit(f'{NAME_TAB}: {rid!r} is no listing of 01_PLACES')
+        if rid in name_rows:
+            sys.exit(f'{NAME_TAB}: {rid} stands twice')
+        method, use, feature = text(t['match_method']), text(t['use_on_web']), text(t['osm_feature'])
+        for column, value, allowed in (('match_method', method, NAME_METHODS), ('use_on_web', use, NAME_USE), ('osm_feature', feature, NAME_FEATURES),
+                                       ('row_had_point', text(t['row_had_point']), NAME_HAD_POINT), ('check_status', text(t['check_status']), NAME_CHECK)):
+            if value not in allowed:
+                sys.exit(f'{NAME_TAB} {rid}: {column} holds a value the builder does not know: {value!r}')
+        lon, lat, element = num(t['longitude']), num(t['latitude']), element_of(t['osm_ref'])
+        if lon is None or lat is None or not OSM_ELEMENT.match(text(t['osm_ref'])) or not text(t['license']).startswith(NAME_LICENCE):
+            sys.exit(f'{NAME_TAB} {rid}: no coordinates, no OpenStreetMap element or another licence than {NAME_LICENCE!r}')
+        if text(t['religion_group']) != row['group']:
+            sys.exit(f'{NAME_TAB} {rid}: the tab names another group than the listing’s ({text(t["religion_group"])!r})')
+        grounds_ref = text(t['grounds_osm_ref'])
+        if grounds_ref and not re.match(r'^https://www\.openstreetmap\.org/(way|relation)/\d+$', grounds_ref):
+            sys.exit(f'{NAME_TAB} {rid}: grounds_osm_ref is no OpenStreetMap way or relation')
+        name_rows[rid] = t
+        name_stats[f'method:{method}'] += 1
+        name_stats[f'use:{use}'] += 1
+        name_stats[f'feature:{feature}'] += 1
+        had = bool(row['point'])
+        if had != NAME_HAD_POINT[text(t['row_had_point'])]:
+            name_stats['hadPointDisagrees'] += 1
+        # is the match one the page uses? the first reason that applies
+        reason = ''
+        if not NAME_USE[use]:
+            reason = 'notMarkedForTheWeb'
+        elif row['p'] is None:
+            reason = 'rowWithoutProvince'
+        elif text(t['province_code']) != code_of_province(row) or text(t['district_code']) != code_of_district(row):
+            reason = 'tabNamesAnotherAreaThanTheRow'
+        elif not (TH_BOX[0] <= lon <= TH_BOX[2] and TH_BOX[1] <= lat <= TH_BOX[3]) or not in_province(row['p'], lon, lat):
+            reason = 'outsideRowProvince'
+        elif row['d'] is not None and not in_district(row['d'], lon, lat):
+            reason = 'outsideRowDistrict'
+        elif text(t['osm_religion']) in OSM_RELIGION_KNOWN and text(t['osm_religion']) not in OSM_RELIGION[row['religion']]:
+            reason = 'religionTagNamesAnother'
+        elif elements[element] != 1:
+            reason = 'oneElementForSeveralRows'
+        elif drawn_on.get(element, rid) != rid:
+            reason = 'elementDrawnForAnotherRow'
+        if had:
+            # the row keeps its point; how far the tab's point lies from it is a check of the method
+            stated = num(t['distance_from_row_point_m'])
+            kept.append({'id': rid, 'stated': stated, 'measured': metres_between((row['lon'], row['lat']), (lon, lat)),
+                         'sameElement': element_of(row['pointRef']) == element, 'method': method, 'used': not reason})
+            name_stats['rowKeepsItsPoint'] += 1
+        elif reason:
+            name_not_drawn[reason].append(rid)
+        else:
+            row.update({'point': NAME_METHODS[method], 'pointLicence': 'odbl', 'lon': lon, 'lat': lat, 'pointRef': public_url(t['osm_ref']),
+                        'pointReadOn': name_days[0], 'nameMethod': method})
+            if not row['pointRef']:
+                sys.exit(f'{NAME_TAB} {rid}: the element has no public link')
+            name_stats['drawn'] += 1
+            name_stats[f'drawnMethod:{method}'] += 1
+            name_stats[f'drawnFeature:{feature}'] += 1
+        # the grounds of the place, for a match the page uses
+        if grounds_ref:
+            outline = grounds.get(element_of(grounds_ref))
+            if not outline or abs(outline['sqm'] - (num(t['grounds_sqm']) or 0)) > 1:
+                sys.exit(f'{NAME_TAB} {rid}: the outlines file does not hold its grounds, or gives another size')
+            name_stats['rowsNamingGrounds'] += 1
+            if reason:
+                grounds_notes[f'match:{reason}'].append(rid)
+            elif outline['sqm'] < GROUNDS_MIN_SQM:
+                grounds_notes['smallerThanABuilding'].append(rid)
+            elif metres_to_rings(outline['rings'], row['lon'], row['lat']) > NEAR_EDGE_M:
+                grounds_notes['awayFromTheRowsPoint'].append(rid)
+            else:
+                row.update({'grounds': element_of(grounds_ref), 'groundsSqm': outline['sqm']})
+    if set(grounds) - {element_of(t['grounds_osm_ref']) for t in name_points if text(t['grounds_osm_ref'])}:
+        sys.exit('The outlines file holds grounds no row of the tab names')
+    name_by_method = Counter(text(t['match_method']) for t in name_points)
+    for key, label in (('rows_in_this_tab', len(name_points)), ('register_rows', len(rows)), ('rows_with_grounds', name_stats['rowsNamingGrounds']),
+                       ('grounds_outlines', len(grounds)), *((f'match_{m}', name_by_method.get(m, 0)) for m in NAME_METHODS)):
+        if key in name_method and num(name_method[key]) != label:
+            sys.exit(f'{NAME_METHOD_TAB}: {key} = {name_method[key]!r}, the tab holds {label}')
+    sample_ids = [text(q['record_id']) for q in name_sample]
+    if len(set(sample_ids)) != len(sample_ids) or any(i not in name_rows for i in sample_ids):
+        sys.exit(f'{NAME_SAMPLE_TAB}: a row twice, or a row that is not in {NAME_TAB}')
+
+    def spread(values):
+        """Median, largest and the shares within 100 m and 500 m of a list of distances in metres."""
+        v = sorted(values)
+        if not v:
+            return {'rows': 0}
+        within = lambda m: sum(1 for x in v if x <= m)
+        return {'rows': len(v), 'medianM': round(v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2, 1), 'maxM': round(v[-1], 1),
+                'within100M': within(100), 'within500M': within(500), 'shareWithin100M': round(within(100) / len(v), 4), 'shareWithin500M': round(within(500) / len(v), 4)}
+
+    # ---- district by the point, subdistrict by the point or by the exact name ---------------------------------------
+    # A point places a row on the map and, with it, in a subdistrict of its district; a row whose master states no
+    # district at all takes the district of its point. A point never moves a row out of the district the master
+    # states, never speaks against a district label the page cannot read (such a row stays in its province, as
+    # before), and changes no total of a province or of the country.
+    sub_stats, district_from_point, point_with_unread_label, near_edge = Counter(), [], [], 0
+    for r in rows:
+        if r['p'] is None:
+            sub_stats['noProvince'] += 1
+            continue
+        province = subdistricts[provinces[r['p']]['abbr']]
+        if r['point']:
+            at = subdistrict_at(province, r['lon'], r['lat'])
+            if not at:
+                r['subBy'] = 'outside'
+            elif r['d'] is not None and at[0][:4] != districts[r['d']]['code']:
+                r['subBy'] = 'conflict'
+            elif r['d'] is None and r['districtLabel']:
+                r['subBy'] = 'label'
+                point_with_unread_label.append({'id': r['id'], 'pointStandsInDistrict': at[0][:4]})
+            else:
+                near_edge += at[1] > 0
+                if r['d'] is None:
+                    r['d'] = next(i for i, d in enumerate(districts) if d['code'] == at[0][:4])
+                    r['districtFromPoint'] = True
+                    district_from_point.append(r['id'])
+                r['sub'], r['subBy'] = at[0], 'point'
+        elif r['d'] is not None and r['subdistrict']:
+            code = province['names'][districts[r['d']]['code']].get(r['subdistrict'])
+            if code:
+                r['sub'], r['subBy'] = code, 'name'
+        sub_stats[{'point': 'byPoint', 'name': 'byExactName', 'conflict': 'pointInAnotherDistrict', 'outside': 'pointOutsideEveryOutline',
+                   'label': 'pointButDistrictLabelIsNoOfficialName'}.get(r['subBy'])
+                  or ('noPointNoDistrict' if r['d'] is None else 'noPointNoSubdistrictText' if not r['subdistrict'] else 'noPointTextIsNoOfficialName')] += 1
+    # what the master's text says about the rows a point places
+    point_and_text = Counter()
+    for r in rows:
+        if r['subBy'] == 'point':
+            named = subdistricts[provinces[r['p']]['abbr']]['names'][r['sub'][:4]].get(r['subdistrict']) if r['subdistrict'] else None
+            point_and_text['textNamesTheSameSubdistrict' if named == r['sub'] else 'textNamesAnotherSubdistrict' if named else 'textIsNoOfficialName' if r['subdistrict'] else 'noText'] += 1
+
     def source_family(source_id):
         return source_id if source_id in SOURCES else re.sub(r'-[0-9a-f]{18}$', '', source_id)
 
@@ -774,7 +1151,7 @@ def main():
     place_rows = []
     for r in rows:
         flags = (r['point'] | (operation_index[r['operation']] << 3) | ((1 if r['decision'] == 'include' else 0) << 4) | ((0 if r['inTotals'] else 1) << 5)
-                 | ((1 if r['districtFromAddress'] else 0) << 6))
+                 | ((1 if r['districtFromAddress'] else 0) << 6) | ((1 if r['districtFromPoint'] else 0) << 7) | ((1 if r['grounds'] else 0) << 8))
         row = [r['key'], group_index[r['group']], kind_index[r['kind']], r['name'], -1 if r['p'] is None else r['p'], -1 if r['d'] is None else r['d'],
                r['s'], status_index[r['status']], flags]
         if r['point']:
@@ -803,12 +1180,17 @@ def main():
         'waitingByStatusAndGroup': {s: {g: n for g, n in group_counts([r for r in waiting if r['status'] == s]).items() if n} for s in status_ids[1:] if by_status.get(s)},
         'placed': len(placed), 'placedSelected': sum(1 for r in placed if POINT_LABELS[r['point']]['selected']),
         'placedUnselected': sum(1 for r in placed if not POINT_LABELS[r['point']]['selected']),
+        'placedBeforeNamePoints': len(before_ids), 'placedByName': sum(1 for r in placed if POINT_LABELS[r['point']].get('byName')),
+        'withGrounds': sum(1 for r in rows if r['grounds']),
         'placedByKind': dict(point_kinds), 'placedByGroup': {g: n for g, n in group_counts(placed).items() if n},
         'placedByStatus': dict(Counter(r['status'] for r in placed)),
         'provinces': len({r['p'] for r in rows if r['p'] is not None}),
         'withDistrict': sum(1 for r in rows if r['d'] is not None),
-        'districtFromColumn': sum(1 for r in rows if r['d'] is not None and not r['districtFromAddress']),
+        'districtFromColumn': sum(1 for r in rows if r['d'] is not None and not r['districtFromAddress'] and not r['districtFromPoint']),
         'districtFromAddress': sum(1 for r in rows if r['districtFromAddress']),
+        'districtFromPoint': sum(1 for r in rows if r['districtFromPoint']),
+        'inSubdistrict': sum(1 for r in rows if r['sub']), 'subdistrictByPoint': sub_stats['byPoint'], 'subdistrictByExactName': sub_stats['byExactName'],
+        'notInSubdistrict': sum(1 for r in rows if not r['sub']), 'subdistrictsWithListing': len({r['sub'] for r in rows if r['sub']}),
         'districtNotStated': sum(1 for r in rows if r['p'] is not None and r['d'] is None and not r['districtLabel']),
         'districtLabelNotOfficial': sum(1 for r in rows if r['p'] is not None and r['d'] is None and r['districtLabel']),
         'districts': len({r['d'] for r in rows if r['d'] is not None}),
@@ -845,7 +1227,26 @@ def main():
         'withoutProvince': summary['withoutProvince'], 'inAreaTotals': summary['inAreaTotals'], 'outOfAreaTotals': summary['outOfAreaTotals'],
         'placed': summary['placed'], 'placedSelected': summary['placedSelected'], 'placedUnselected': summary['placedUnselected'],
         'placedBy': summary['placedByKind'], 'provinces': summary['provinces'], 'districts': summary['districts'],
+        'placedBeforeNamePoints': summary['placedBeforeNamePoints'], 'placedByName': summary['placedByName'], 'withGrounds': summary['withGrounds'],
         'withDistrict': summary['withDistrict'], 'districtFromColumn': summary['districtFromColumn'], 'districtFromAddress': summary['districtFromAddress'],
+        'districtFromPoint': summary['districtFromPoint'], 'inSubdistrict': summary['inSubdistrict'], 'subdistrictByPoint': summary['subdistrictByPoint'],
+        'subdistrictByExactName': summary['subdistrictByExactName'], 'notInSubdistrict': summary['notInSubdistrict'],
+        'namePoints': {
+            'tab': NAME_TAB, 'osmDataDate': name_days[0], 'licence': GROUNDS_LICENCE, 'checkStatus': NAME_CHECK[0],
+            'rule': 'A place of the same name on OpenStreetMap, alone under that name in the listing’s subdistrict (or, failing that, in its district) both in the register and on the map. Found by a name and an area: nobody has checked these positions place by place.',
+            'ruleTh': 'สถานที่ชื่อเดียวกันบนแผนที่ OpenStreetMap ซึ่งมีแห่งเดียวในตำบลหรือแขวงของรายการ (ถ้าไม่พบ ใช้อำเภอหรือเขต) ทั้งในทะเบียนและบนแผนที่ พบจากชื่อและพื้นที่ ยังไม่มีใครตรวจตำแหน่งทีละแห่ง',
+            'sample': {'rows': len(name_sample), 'checkedOn': a.sample_checked_on, **sample_verdicts,
+                       'reading': 'The sample supports the name and the area of a match, not its position.',
+                       'readingTh': 'ผลตรวจตัวอย่างรองรับชื่อและพื้นที่ของการจับคู่ ไม่ได้รองรับตำแหน่ง'},
+        },
+        'grounds': {
+            'schema': GROUNDS_SCHEMA, 'licence': GROUNDS_LICENCE, 'osmDataDate': name_days[0], 'rows': summary['withGrounds'],
+            'fileBy': 'the first digit of the province code', 'files': {},
+            'note': 'The outline of a place’s grounds as OpenStreetMap maps it: the size of a mapped shape, not the area of a title deed, and no measure of importance.',
+            'noteTh': 'บริเวณตามแผนที่ OpenStreetMap ไม่ใช่เนื้อที่ตามเอกสารสิทธิ์',
+        },
+        'subdistricts': {'outlines': 'CityMETER · Administrative Area, data/subdistricts', 'commit': a.subdistricts_commit, **subdistrict_receipt,
+                         'rule': 'A listing with a drawn point stands in the subdistrict its point is in; a listing without one stands in a subdistrict only when the register’s subdistrict text is exactly an official subdistrict name of its own district.'},
         'districtNotStated': summary['districtNotStated'],
         'districtLabelNotOfficial': summary['districtLabelNotOfficial'],
         'masterVerifiedSites': int(sum(num(c['accepted_physical_site_count']) or 0 for c in coverage)),
@@ -868,6 +1269,8 @@ def main():
             'No listing is confirmed as operating today.',
             'The sources differ in date and in what they list; the total is a count of listings, not of unique places.',
             'A reference point is a point of the place of the same name, never an entrance; most listings have none, and a point the research register has not checked is marked “position not verified”.',
+            'A point found by a name on OpenStreetMap is a match of a name and an area that nobody has checked place by place; it is never a verified position.',
+            'The grounds of a place are an outline as OpenStreetMap maps it: its size is not the area of a title deed and says nothing certain about importance or capacity.',
             'The group is the register’s label of the place, never a statement about the people of an area.',
             'Presence of a listing is not attendance, membership or demand.',
         ],
@@ -884,7 +1287,9 @@ def main():
         'fields': ['key', 'g', 'k', 'name', 'p', 'd', 's', 'st', 'f', 'lon', 'lat'],
         'flags': {'point': 'bits 0–2: index into points (0 = none)', 'operation': 'bit 3: index into operation',
                   'publicView': 'bit 4: the master’s own public count view lists the record', 'outOfTotals': 'bit 5: not added into an area total',
-                  'districtFromAddress': 'bit 6: the district is read from the address the source wrote (the master’s district column is empty)'},
+                  'districtFromAddress': 'bit 6: the district is read from the address the source wrote (the master’s district column is empty)',
+                  'districtFromPoint': 'bit 7: the district is the one the listing’s drawn point stands in (the master states no district at all)',
+                  'grounds': 'bit 8: the outline of the place’s grounds is in data/geo/grounds-<first digit of the province code>.json'},
         'rows': place_rows,
     }
     areas_json = {
@@ -911,16 +1316,45 @@ def main():
         (out / rel).write_bytes(data)
         written[f'data/{rel}'] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
 
+    # The grounds, in files of their own: OpenStreetMap-derived rings with their licence line, by the first digit of
+    # the province code, each under GROUNDS_FILE_MAX_BYTES.
+    by_region = defaultdict(list)
+    for r in rows:
+        if r['grounds']:
+            by_region[provinces[r['p']]['code'][0]].append(r)
+    for region in sorted(by_region):
+        rs = sorted(by_region[region], key=lambda r: r['key'])
+        rel = f'geo/grounds-{region}.json'
+        write(rel, {'schema': GROUNDS_SCHEMA, 'licence': GROUNDS_LICENCE, 'source': 'OpenStreetMap, Geofabrik extract of Thailand', 'osmDataDate': name_days[0],
+                    'what': meta['grounds']['note'], 'whatTh': meta['grounds']['noteTh'],
+                    'match': 'Matched to a listing by a name and an area; not checked place by place.',
+                    'region': region, 'provinces': sorted({provinces[r['p']]['code'] for r in rs}),
+                    'fields': ['key', 'osm', 'sqm', 'rings'], 'rings': 'MultiPolygon coordinates, longitude and latitude',
+                    'rows': [[r['key'], r['grounds'], r['groundsSqm'], grounds[r['grounds']]['rings']] for r in rs]})
+        if written[f'data/{rel}']['bytes'] > GROUNDS_FILE_MAX_BYTES:
+            sys.exit(f'{rel} is larger than {GROUNDS_FILE_MAX_BYTES} bytes: split the region')
+        meta['grounds']['files'][region] = rel
+    if len(by_region) > GROUNDS_MAX_FILES:
+        sys.exit('More grounds files than the release may add')
+    for stale in sorted((out / 'geo').glob('grounds-*.json')):
+        if f'data/geo/{stale.name}' not in written:
+            stale.unlink()
+
     write('places.json', places_json)
     write('areas.json', areas_json)
     write('geo/provinces.json', (grocery / 'data/geo/provinces.json').read_bytes())
     by_province = defaultdict(list)
     for r in rows:
         by_province[last if r['p'] is None else r['p']].append(r)
-    detail_fields = ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs']
+    # `sub`: the official code of the subdistrict the listing stands in ('' when it stands in none); `subBy`: how —
+    # point · name (the master's text is exactly an official name of the district) · conflict (its point stands in
+    # another district than the master states) · outside (its point stands in no outline) · label (it has a point,
+    # and writes a district label the page cannot read) · '' (no point, no such name).
+    detail_fields = ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs', 'sub', 'subBy']
 
     def detail_of(rs):
-        return {r['key']: [r['subdistrict'], r['districtLabel'] if r['d'] is None else '', r['ownUrl'], r['pointRef'], r['pointReadOn'] if r['point'] else '', r['sameAs']]
+        return {r['key']: [r['subdistrict'], r['districtLabel'] if r['d'] is None or r['districtFromPoint'] else '', r['ownUrl'], r['pointRef'],
+                           r['pointReadOn'] if r['point'] else '', r['sameAs'], r['sub'], r['subBy']]
                 for r in rs}
     for i, p in enumerate(provinces):
         write(f'p/{p["code"]}.json', {'province': p['code'], 'districts': province_districts[i],
@@ -933,7 +1367,9 @@ def main():
     report = {
         'builtOn': built_on, 'masterReadOn': a.read_on, 'masterExportSha256': master_sha, 'masterRows': len(rows),
         'inputs': {'grocery': a.grocery_commit, 'hospital': a.hospital_commit, 'provinceFramesSha256': sha256_file(grocery / 'data/geo/provinces.json'),
-                   'areasSha256': sha256_file(grocery / 'data/areas.json'), 'areaIndexSha256': sha256_file(hospital / 'data/area-index.json')},
+                   'areasSha256': sha256_file(grocery / 'data/areas.json'), 'areaIndexSha256': sha256_file(hospital / 'data/area-index.json'),
+                   'namePointsWorkbookSha256': name_sha, 'groundsOutlinesSha256': grounds_sha,
+                   'administrativeArea': a.subdistricts_commit, 'subdistricts': subdistrict_receipt},
         'summary': summary,
         'masterCoverage': {text(c['coverage_id']): {'researchRecords': num(c['research_record_count']), 'acceptedPhysicalSites': num(c['accepted_physical_site_count']),
                                                    'operationVerified': num(c['current_operation_verified_count'])} for c in coverage},
@@ -948,7 +1384,63 @@ def main():
                    'selectedNotDrawn': point_notes, 'selectedOutsideRowDistrict': selected_outside_district,
                    'candidatePairs': dict(cand), 'candidateRows': dict(candidate_rows),
                    'drawn': summary['placed'], 'drawnSelected': summary['placedSelected'], 'drawnUnselected': summary['placedUnselected'],
-                   'drawnByKind': summary['placedByKind']},
+                   'drawnByKind': summary['placedByKind'],
+                   # before the register's tab of name points is read (the rule of 0.1.2), and after
+                   'before': {'drawn': len(before_ids), 'byKind': dict(before_by_kind)},
+                   'drawnByName': summary['placedByName'],
+                   'drawnByClass': {'selectedByTheRegister': summary['placedSelected'],
+                                    'recordedByTheRegisterNotChecked': sum(1 for r in placed if r['point'] in CANDIDATE_KINDS.values()),
+                                    'foundByNameNotChecked': summary['placedByName']},
+                   'byProvince': [[p_['code'], p_['name'], before_by_province.get(i, 0), sum(1 for r in placed if r['p'] == i)] for i, p_ in enumerate(provinces)],
+                   'largestChanges': [[provinces[i]['code'], provinces[i]['name'], before_by_province.get(i, 0), n]
+                                      for i, n in sorted(Counter(r['p'] for r in placed).items(), key=lambda t: (-(t[1] - before_by_province.get(t[0], 0)), provinces[t[0]]['code']))[:10]]},
+        'namePoints': {
+            'workbook': {'sha256': name_sha, 'tabs': [NAME_TAB, NAME_METHOD_TAB, NAME_SAMPLE_TAB], 'rows': len(name_points), 'methodRows': len(name_method), 'sampleRows': len(name_sample)},
+            'osmDataDate': name_days[0], 'osmDataDateUtc': text(name_method.get('osm_data_date_utc')), 'extractSha256First12': text(name_method.get('file_sha256_first12')),
+            'licence': NAME_LICENCE, 'checkStatus': NAME_CHECK[0],
+            'byMethod': {m: name_stats[f'method:{m}'] for m in NAME_METHODS}, 'byUseOnWeb': {u: name_stats[f'use:{u}'] for u in NAME_USE},
+            'byFeature': {f: name_stats[f'feature:{f}'] for f in NAME_FEATURES},
+            'rowsThatKeepTheirPoint': name_stats['rowKeepsItsPoint'], 'rowsWithoutAPointBefore': len(name_points) - name_stats['rowKeepsItsPoint'],
+            'hadPointDisagrees': name_stats['hadPointDisagrees'],
+            'drawn': name_stats['drawn'],
+            'drawnByKind': {POINT_LABELS[k]['id']: sum(1 for r in rows if r['point'] == k) for k in sorted(set(NAME_METHODS.values()))},
+            'drawnByMethod': {m: name_stats[f'drawnMethod:{m}'] for m in NAME_METHODS}, 'drawnByFeature': {f: name_stats[f'drawnFeature:{f}'] for f in NAME_FEATURES},
+            'drawnByGroup': {g: n for g, n in group_counts([r for r in rows if r['nameMethod']]).items() if n},
+            'drawnByStatus': dict(Counter(r['status'] for r in rows if r['nameMethod'])),
+            'drawnOutOfAreaTotals': sum(1 for r in rows if r['nameMethod'] and not r['inTotals']),
+            'notDrawn': {k: len(v) for k, v in sorted(name_not_drawn.items())}, 'notDrawnIds': {k: v for k, v in sorted(name_not_drawn.items())},
+            # the rows that keep their own point: how far the tab's point lies from it (the tab's own column, and measured here)
+            'agreementWithPointsTheRowsKeep': {'statedByTheTab': spread([k['stated'] for k in kept if k['stated'] is not None]),
+                                               'measuredHere': spread([k['measured'] for k in kept]),
+                                               'withoutAStatedDistance': sum(1 for k in kept if k['stated'] is None),
+                                               'sameOsmElement': sum(1 for k in kept if k['sameElement']), 'matchUsedForGrounds': sum(1 for k in kept if k['used']),
+                                               'note': 'Most of the points the rows keep come from OpenStreetMap too: the agreement says the name rule picks the same place, it is no independent evidence.'},
+            'sampleCheck': {'tab': NAME_SAMPLE_TAB, 'rows': len(name_sample), 'byMethod': dict(Counter(text(q['match_method']) for q in name_sample)),
+                            'rowsThePageUses': sum(1 for i in sample_ids if i not in {x for v in name_not_drawn.values() for x in v}),
+                            'verdicts': sample_verdicts, 'checkedOn': a.sample_checked_on,
+                            'verdictsFrom': 'given to the build (--sample-verdicts); the workbook holds the sample without its verdicts, and the evidence links are not published',
+                            'reading': 'The sample supports the name and the area of a match, not its position.'},
+        },
+        'grounds': {
+            'outlinesSha256': grounds_sha, 'outlines': len(grounds), 'rowsNamingGrounds': name_stats['rowsNamingGrounds'], 'published': summary['withGrounds'],
+            'publishedOnRowsThatKeepTheirPoint': sum(1 for r in rows if r['grounds'] and not r['nameMethod']),
+            'publishedOnRowsDrawnByName': sum(1 for r in rows if r['grounds'] and r['nameMethod']),
+            'notPublished': {k: len(v) for k, v in sorted(grounds_notes.items())}, 'notPublishedIds': {k: v for k, v in sorted(grounds_notes.items())},
+            'minSqm': GROUNDS_MIN_SQM, 'licence': GROUNDS_LICENCE,
+            'sqm': (lambda v: {'smallest': v[0], 'median': v[len(v) // 2], 'largest': v[-1], 'under1600': sum(1 for x in v if x < 1600)} if v else {})(sorted(r['groundsSqm'] for r in rows if r['grounds'])),
+            'files': {rel: written[f'data/{rel}']['bytes'] for rel in meta['grounds']['files'].values()},
+            'byGroup': {g: n for g, n in group_counts([r for r in rows if r['grounds']]).items() if n},
+        },
+        'subdistricts': {
+            'outlines': 'CityMETER · Administrative Area, data/subdistricts', 'administrativeAreaCommit': a.subdistricts_commit, **subdistrict_receipt,
+            'rows': len(rows), 'inSubdistrict': summary['inSubdistrict'], 'by': {k: sub_stats[k] for k in ('byPoint', 'byExactName')},
+            'notInSubdistrict': {k: sub_stats[k] for k in ('pointInAnotherDistrict', 'pointOutsideEveryOutline', 'pointButDistrictLabelIsNoOfficialName',
+                                                             'noPointNoSubdistrictText', 'noPointTextIsNoOfficialName', 'noPointNoDistrict', 'noProvince')},
+            'pointWithin150mOutsideAnOutline': int(near_edge), 'whatTheTextSaysOfRowsAPointPlaces': dict(point_and_text),
+            'districtFromPoint': district_from_point, 'pointButDistrictLabelIsNoOfficialName': point_with_unread_label,
+            'subdistrictsWithListing': summary['subdistrictsWithListing'],
+            'inDistrict': summary['withDistrict'], 'notInDistrict': summary['records'] - summary['withDistrict'],
+        },
         'outOfAreaTotals': {'resemblesListingInTotals': resembles_counted},
         'districtReadFromAddress': {'rowsWithEmptyDistrictColumn': sum(address_districts.values()), **dict(address_districts),
                                     'rule': 'exactly one official district of the row’s province named after อำเภอ / อ. / เขต, official spelling; the address is not published'},
@@ -970,6 +1462,9 @@ def main():
     print(json.dumps({'rows': len(rows), 'counted': summary['counted'], 'waiting': summary['waiting'], 'byStatus': summary['byStatus'],
                       'withoutProvince': summary['withoutProvince'], 'inAreaTotals': summary['inAreaTotals'], 'outOfAreaTotals': summary['outOfAreaTotals'],
                       'placed': summary['placed'], 'placedByKind': summary['placedByKind'], 'candidatePairs': dict(cand), 'candidateRows': dict(candidate_rows),
+                      'placedBefore': len(before_ids), 'byName': report['namePoints']['drawn'], 'notDrawn': report['namePoints']['notDrawn'],
+                      'grounds': report['grounds']['published'], 'groundsNot': report['grounds']['notPublished'], 'groundsFiles': report['grounds']['files'],
+                      'subdistricts': {k: report['subdistricts'][k] for k in ('inSubdistrict', 'by', 'notInSubdistrict', 'districtFromPoint', 'pointButDistrictLabelIsNoOfficialName')},
                       'bytes': {k: v['bytes'] for k, v in written.items() if '/p/' not in k},
                       'provinceFiles': sum(1 for k in written if '/p/' in k), 'provinceBytes': sum(v['bytes'] for k, v in written.items() if '/p/' in k)},
                      ensure_ascii=False, indent=1))

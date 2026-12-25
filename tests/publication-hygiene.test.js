@@ -84,8 +84,22 @@ test('nothing of the research register beyond the minimal facts of a listing is 
     const text = readFileSync(p, 'utf8');
     assert.doesNotMatch(text, /researcher|reviewer_note|review_note|หมายเหตุผู้วิจัย/i, `${rel}: no researcher note`);
   }
-  // The detail of a listing has six fields and no other (tests/data.test.js checks every value of them).
+  // The detail of a listing has eight fields and no other (tests/data.test.js checks every value of them): the six of
+  // 0.1.x, and since 0.2.0 the official code of the subdistrict the listing stands in and how it came to stand there.
   const one = JSON.parse(readFileSync(join(ROOT, 'data/p/10.json'), 'utf8'));
   assert.deepEqual(Object.keys(one).sort(), ['detail', 'districts', 'province']);
-  assert.deepEqual(one.detail.fields, ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs']);
+  assert.deepEqual(one.detail.fields, ['subdistrict', 'districtLabel', 'url', 'pointRef', 'pointReadOn', 'sameAs', 'sub', 'subBy']);
+});
+
+test('no raw working file of the map data is in the tree: no extract, no line-delimited outlines, no workbook', () => {
+  // The rings the page reads are in data/geo/grounds-<n>.json, each with its licence line (tests/name-points-grounds.test.js).
+  for (const p of files(ROOT)) {
+    const rel = relative(ROOT, p).split('\\').join('/');
+    // (tests/fixtures/mvt-sample.pbf is the family's sample vector tile for the tile reader, no extract.)
+    assert.ok(!/\.(osm\.pbf|osm|o5m|jsonl|ndjson|gz|zip|xlsx|pkl|sqlite|gpkg)$/i.test(rel), `${rel}: a raw working file`);
+  }
+  // The sample check is named by its numbers only: none of its evidence links is published.
+  const report = JSON.parse(readFileSync(join(ROOT, 'data/build-report.json'), 'utf8'));
+  assert.doesNotMatch(JSON.stringify(report.namePoints.sampleCheck), /https?:/, 'no evidence link of the sample');
+  assert.match(report.namePoints.sampleCheck.verdictsFrom, /evidence links are not published/);
 });
