@@ -14,6 +14,8 @@ Release 0.2.2 (2026-12-25): citymeter-shell 0.8.2: the dataset picker also lists
 
 Release 0.2.3 (2026-12-25): citymeter-shell 0.9.0: the 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have; the basemap's flat building footprints lie beneath the data colours, no longer above them; `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet.
 
+Release 0.2.4 (2026-12-25): no link to GitHub on the page or in the documents it opens.
+
 This repository is the “many points” kind of the CityMETER demo family: the code of CityMETER · Grocery 0.5.2 (montri-th/grocery @ e83e5eb) carried to places of worship with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. What belongs to this dataset is `scripts/build-data.py`, `data/`, `js/model.js`, `js/hierarchy.js`, `js/profile-model.js`, `js/chart-model.js`, `js/panel.js`, `js/places-layer.js`, `js/pins.js`, `js/grounds.js`, `js/subdistricts.js`, `js/lang-en.js`, `temple.css` and the documents.
 
 ## The rule of this release
@@ -89,3 +91,4 @@ At the owner's request the page shows more of what the register holds — a poin
 - Since release 0.2.1 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
 - Since release 0.2.2 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
 - Since release 0.2.3 (citymeter-shell 0.9.0, 2026-12-25): the 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have; the basemap's flat building footprints lie beneath the data colours, no longer above them; `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet.
+- Since release 0.2.4 (2026-12-25, at the owner's request) the page and the documents it opens have no link to GitHub: a source kept there is named in words, `safeURL` refuses its address, and `tests/no-github-link.test.js` keeps it so.
