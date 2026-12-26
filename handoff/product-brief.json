@@ -2,8 +2,8 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.5",
-  "updatedOn": "2026-12-25",
+  "productVersion": "0.2.6",
+  "updatedOn": "2026-12-26",
   "language": "th-TH",
   "languages": [
     "th",
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261225-r9",
+  "releaseTag": "20261226-r1",
   "delivery": {
-    "cacheTag": "?v=20261225-r9"
+    "cacheTag": "?v=20261226-r1"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -65,11 +65,16 @@
       "version": "0.2.5",
       "date": "2026-12-25",
       "note": "citymeter-shell 0.10.0: See whether the services keep up with the people: residents per place against the province and the country, the hours people are likely to come, and how the main age groups change by 2030; the national map keeps the colour of every province; a flat first map uses the room beside the key, so the area is drawn larger; when a source is waiting for its next round the page says so under its sources, with the date its data reaches; when the main source of an answer is two rounds late, the page keeps the figures and stops giving the answer and the ranking"
+    },
+    {
+      "version": "0.2.6",
+      "date": "2026-12-26",
+      "note": "citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location; no data file changes"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.10.0"
+    "version": "0.10.1"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",

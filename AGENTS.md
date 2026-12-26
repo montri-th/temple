@@ -17,6 +17,7 @@ Release 0.2.3 (2026-12-25): citymeter-shell 0.9.0: the 3D scene has the look of 
 Release 0.2.4 (2026-12-25): no link to GitHub on the page or in the documents it opens.
 
 Release 0.2.5 (2026-12-25): citymeter-shell 0.10.0: See whether the services keep up with the people: residents per place against the province and the country, the hours people are likely to come, and how the main age groups change by 2030; the national map keeps the colour of every province; a flat first map uses the room beside the key, so the area is drawn larger; when a source is waiting for its next round the page says so under its sources, with the date its data reaches; when the main source of an answer is two rounds late, the page keeps the figures and stops giving the answer and the ranking.
+Release 0.2.6 (2026-12-26): citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location; no data file changes.
 
 This repository is the “many points” kind of the CityMETER demo family: the code of CityMETER · Grocery 0.5.2 (montri-th/grocery @ e83e5eb) carried to places of worship with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. What belongs to this dataset is `scripts/build-data.py`, `data/`, `js/model.js`, `js/hierarchy.js`, `js/profile-model.js`, `js/chart-model.js`, `js/panel.js`, `js/places-layer.js`, `js/pins.js`, `js/grounds.js`, `js/subdistricts.js`, `js/lang-en.js`, `temple.css` and the documents.
 

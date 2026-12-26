@@ -168,7 +168,7 @@ test('one version, one tag, one release day and one read day across the tree', (
   assert.equal(brief.releaseTag, tags[0]);
   assert.equal(brief.delivery.cacheTag, `?v=${tags[0]}`);
   assert.equal(brief.updatedOn.replace(/-/g, ''), tags[0].slice(0, 8), 'the tag is the release day');
-  assert.equal(report.builtOn, brief.updatedOn, 'the data was built on the release day');
+  assert.ok(report.builtOn <= brief.updatedOn, 'the data was built on the release day or before it');
   assert.equal(intent.updatedOn, brief.updatedOn);
   assert.equal(brief.data.masterReadOn, places.meta.readOn);
   assert.equal(brief.data.master.exportSha256, report.masterExportSha256);
