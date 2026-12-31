@@ -58,6 +58,9 @@ import {installPlaceBuildings} from './shell/venue-campus.js';
 import {contextDoc, contextFile, trendAt, trendBlocks, trendSource, validTrend} from './trend-view.js';
 import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {installLitPlaces} from './shell/lit-places.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
@@ -1008,8 +1011,12 @@ function updateGrounds() {
   state.groundsLayer.update({open, quiet});
 }
 
+/** The places whose buildings are coloured: those that pass the filters, while none is open. The grey buildings leave them out. */
+const litPlaces = v => (state.panel.mode === 'place' ? [] : state.filtered.filter(r => r.lon >= v.west && r.lon <= v.east && r.lat >= v.south && r.lat <= v.north && hasPoint(r)).map(r => ({id: r.key, lon: r.lon, lat: r.lat, province: M().provinces[r.p]?.abbr || ''})));
+const litRings = () => state.lit?.rings() || [];
 function updateMapLayers() {
   if (!state.loaded) return;
+  state.lit?.update();
   if (state.placesDirty) { state.places?.update(state.filtered); state.placesDirty = false; }
   state.places?.setFocus(state.focus);
   const open = state.panel.mode === 'place' ? rowByKey(state.panel.id) : null;
@@ -1053,6 +1060,9 @@ function installMapLayers() {
   const palette = basemapPalette(theme());
   // Points first: their click handler must win over the area under a dot.
   state.places = installPlacesLayer(map, {onSelect: key => selectPlace(key, {fly: false, showPopup: true, fromPin: true})});
+  // While nothing is open, the places of a close view stand in their buildings (js/shell/lit-places.js).
+  try { state.lit = installLitPlaces(map, {places: litPlaces, fetchJSON, scene: LOOK, beforeId: MASSING_BEFORE, onChange: () => updateMapLayers(), onSelect: ({id}) => selectPlace(id, {fly: false, showPopup: true, fromPin: true}), legend: document.querySelector('#map-legend .legend-marks')}); }
+  catch (e) { state.lit = null; console.warn('Place buildings unavailable', e); }
   // Then the subdistricts of the open district (js/shell/subareas.js): a press on one wins over the district under
   // it, never over a dot. Their fills lie under the roads, their outlines under the points.
   state.subLayers = installSubareaLayers(map, {beforeId: firstLineLayerId(map), lineBeforeId: PLACE_LAYERS.context, container: $('map'), lang: LANG,
@@ -1321,6 +1331,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => state.model});
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();
     window.dispatchEvent(new CustomEvent('citymeter:ready'));
