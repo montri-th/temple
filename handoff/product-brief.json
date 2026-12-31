@@ -2,8 +2,8 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.6",
-  "updatedOn": "2026-12-26",
+  "productVersion": "0.2.7",
+  "updatedOn": "2026-12-31",
   "language": "th-TH",
   "languages": [
     "th",
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261226-r1",
+  "releaseTag": "20261231-r1",
   "delivery": {
-    "cacheTag": "?v=20261226-r1"
+    "cacheTag": "?v=20261231-r1"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -70,11 +70,16 @@
       "version": "0.2.6",
       "date": "2026-12-26",
       "note": "citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location; no data file changes"
+    },
+    {
+      "version": "0.2.7",
+      "date": "2026-12-31",
+      "note": "citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.10.1"
+    "version": "0.11.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",

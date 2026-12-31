@@ -446,7 +446,7 @@ test('C · an opened listing is seen from above: the family camera’s model pre
   assert.match(select, /if \(hasPoint\(r\)\) \{\s+\/\/[^\n]*\n\s+\/\/[^\n]*\n\s+fitCurrent\(\);/, 'opened from a pin, a list or a link: always framed');
   assert.doesNotMatch(app, /'eye'|twoPoint: true|fitBuilding\(|framePoint\(/, 'no eye-level view and no other camera for a listing');
   // the building the page colours as the listing's own is opaque: the shared layer's paint, which the page never changes
-  const shell = readText('js/shell/venue-campus.js'), layer = shell.slice(shell.indexOf('if (layer) map.addLayer({id: PLACE_LAYER,'), shell.indexOf('/* the tiles */'));
+  const shell = readText('js/shell/venue-campus.js'), layer = shell.slice(shell.indexOf('if (layer) map.addLayer({id: layerId,'), shell.indexOf('/* the tiles */'));
   assert.match(layer, /'fill-extrusion-opacity': scene \? scene\.place\.opacity : 1,/, 'the opacity of the family (js/look.js): 1');
   for (const f of ['js/app.js', 'js/grounds.js', 'js/massing.js']) assert.doesNotMatch(readText(f), /PLACE_LAYER, 'fill-extrusion-opacity'|0\.92/, `${f}: no other opacity for the listing’s own building`);
 });

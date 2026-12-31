@@ -1,4 +1,6 @@
-# Verification record — release 0.2.6 (2026-12-26)
+# Verification record — release 0.2.7 (2026-12-31)
+
+**Release 0.2.7 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
 
 **Release 0.2.6 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
