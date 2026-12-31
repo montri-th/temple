@@ -252,7 +252,7 @@ test('the page wires the shared subdistrict module as the family does', () => {
   assert.match(html, /<link rel="stylesheet" href="subareas\.css\?v=/);
   assert.match(html, /"\.\/js\/shell\/subareas\.js": "\.\/js\/shell\/subareas\.js\?v=/);
   assert.match(html, /aria-label="เส้นทางพื้นที่: ประเทศไทย › จังหวัด › อำเภอ\/เขต › ตำบล\/แขวง"/);
-  assert.match(app, /createSubareaStore\(\{fetchJSON, onLoad: onOutlines, onError: onOutlinesFailed\}\)/);
+  assert.match(app, /createSubareaStore\(\{fetchJSON: outlineJSON, onLoad: onOutlines, onError: onOutlinesFailed\}\)/);
   assert.match(app, /installSubareaLayers\(map, \{beforeId: firstLineLayerId\(map\)/);
   assert.match(app, /codeOf|buildSubLevel\(/, 'who stands where comes from js/subdistricts.js');
   assert.match(app, /state\.subLayers\?\.dispose\(\); state\.subLayers = null;/, 'the layers go before a new style');
