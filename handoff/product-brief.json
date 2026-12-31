@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.8",
+  "productVersion": "0.2.9",
   "updatedOn": "2026-12-31",
   "language": "th-TH",
   "languages": [
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20261231-r5",
+  "releaseTag": "20261231-r7",
   "delivery": {
-    "cacheTag": "?v=20261231-r5"
+    "cacheTag": "?v=20261231-r7"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -80,11 +80,16 @@
       "version": "0.2.8",
       "date": "2026-12-31",
       "note": "citymeter-shell 0.12.0: how much the page is used is counted in totals, without knowing who; a line under the answer says what is counted and turns it off. No data file changes"
+    },
+    {
+      "version": "0.2.9",
+      "date": "2026-12-31",
+      "note": "citymeter-shell 0.13.0. Shared code only: this page looks and works as before"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",
