@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-temple",
-  "productVersion": "0.2.11",
+  "productVersion": "0.2.12",
   "updatedOn": "2027-01-01",
   "language": "th-TH",
   "languages": [
@@ -12,9 +12,9 @@
   "productName": "CityMETER · Temple",
   "repository": "https://github.com/montri-th/temple",
   "liveUrl": "https://montri-th.github.io/temple/",
-  "releaseTag": "20270101-r4",
+  "releaseTag": "20270101-r5",
   "delivery": {
-    "cacheTag": "?v=20270101-r4"
+    "cacheTag": "?v=20270101-r5"
   },
   "publication": {
     "record": "handoff/VERIFICATION.md",
@@ -95,11 +95,16 @@
       "version": "0.2.11",
       "date": "2027-01-01",
       "note": "citymeter-shell 0.15.0. A map that cannot start says why in plain words, a part of the page whose files a site does not hold leaves itself out, the market section says where a register does not reach, and a new block in it lists what opens, grows or closes near the place, each row with its year and the page it was read from. Otherwise this page looks and works as before"
+    },
+    {
+      "version": "0.2.12",
+      "date": "2027-01-01",
+      "note": "citymeter-shell 0.16.0. The menu lists Condo for Sale, Condo for Rent and House for Sale, a link to a condominium or an estate of theirs opens it, and the list of what opens, grows or closes near a place names the place itself “here”. Otherwise this page looks and works as before"
     }
   ],
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/grocery",
