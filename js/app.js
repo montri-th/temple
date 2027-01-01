@@ -57,7 +57,7 @@ import {createSubareaStore, installSubareaLayers, registerSubareaNames, province
 import {openParts} from './shell/parts.js';
 import {installPlaceBuildings} from './shell/venue-campus.js';
 import {contextDoc, contextFile, trendAt, trendBlocks, trendSource, validTrend} from './trend-view.js';
-import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss} from './shell/maplibre-guard.js';
+import {guardRetainedTiles, mapBudget, budgetPixelRatio, reloadOnContextLoss, mapTrouble} from './shell/maplibre-guard.js';
 import {pageTitle} from './shell/title.js';
 import {installFinder} from './shell/finder.js';
 import {installLitPlaces} from './shell/lit-places.js';
@@ -1216,7 +1216,7 @@ async function startMap() {
     state.mapFailed = true;
     syncPlaceLines();
     el.hidden = false;
-    el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint" translate="no">${esc(e.message || '')}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
+    el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint">${esc(mapTrouble(e))}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
     el.querySelector('button').onclick = event => { event.target.disabled = true; startMap(); };
     console.warn(e);
   }
